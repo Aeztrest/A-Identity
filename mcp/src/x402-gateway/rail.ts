@@ -22,6 +22,8 @@ import { getChain, getChainById, tokenUnits, fromTokenUnits, type ChainDescripto
 import { txUrl } from '../chains/explorer.js'
 import { isRetired, retiredPayToRefusal, retiredPublic } from '../chains/retired.js'
 import { PRICES } from '../asp/payment.js'
+import { toolPriceUsd as sharedToolPriceUsd } from '../tool-prices.js'
+import { ownEvmWallets } from '../own-wallets.js'
 import {
   verifyAgent,
   reputationScore,
@@ -50,15 +52,11 @@ export type GatewayToolName = (typeof GATEWAY_TOOLS)[number]
 export const GATEWAY_FREE_TOOL = 'trust_preview' as const
 
 /**
- * Per-call prices, READ from the OKX listing's table rather than restated. One product,
- * one price list; a second copy is a second place to be wrong. `$0.001` -> 0.001.
+ * Per-call prices, READ from the OKX listing's table rather than restated (tool-prices.ts).
+ * One product, one price list; a second copy is a second place to be wrong.
  */
 export function toolPriceUsd(tool: GatewayToolName): number {
-  const raw = PRICES[`POST /tools/${tool}`]
-  if (!raw) throw new Error(`no price listed for ${tool} in asp/payment.ts`)
-  const n = Number(raw.replace(/^\$/, ''))
-  if (!Number.isFinite(n) || n <= 0) throw new Error(`unparseable price '${raw}' for ${tool}`)
-  return n
+  return sharedToolPriceUsd(tool)
 }
 
 const AGENT_ID_DOC = 'ERC-8004 token id ("#73232"), a CAIP id ("eip155:<chain>:8004/<token>"), or a 0x owner address'
@@ -666,24 +664,7 @@ export async function railServeTool(
  * now retired and compromised: chains/retired.ts keeps its payments out of the external count
  * without calling it ours, and an env entry that names a retired address is dropped.
  */
-const KNOWN_INTERNAL_PAYERS = [
-  // Our buyer wallet until 2026-11-17 (X402_3009_BUYER_KEY and CELO_BUYER_KEY), replaced then
-  // as a precaution and still ours: it is not compromised and not retired, and what it paid
-  // stays internal. It paid the first MAINNET call through this rail on Arc Mainnet on
-  // 2026-09-16 (transfer 5958b158). Without it a local proof counted that self-funded call as
-  // external demand, which is the exact error this list exists to make impossible.
-  '0x8c8d9cd12d8896a40cf2115ee731258bb4983349',
-  // A team member's own wallet, listed so a check it paid could never read as external: it funded the operating wallet
-  // with 3 USDC on 2026-11-02 (tx 0x437f31171291c797516d28bfea583cf6324285060c3f8b481deecf13156899cf), and the
-  // founder confirmed whose it is on 2026-11-06. It has paid no check and owns no vault.
-  '0x432bd8bb5b9e199677e6a3fa72ac9739030953fd',
-  // The agent key of the founder's own approval test on Arc Mainnet. It pays one check from a
-  // deposit we fund, so that check is our own traffic and must never read as external demand.
-  '0x86dc9716eb00164183d43f8e1273888c7eba3cb4',
-  // Our buyer wallet since 2026-11-17 (X402_3009_BUYER_KEY and CELO_BUYER_KEY), a random key made
-  // for this role only. Listed before it paid anything, so no check of ours can read as external.
-  '0x312963475c508eff66951b77989ca459ca41268f',
-]
+const KNOWN_INTERNAL_PAYERS = ownEvmWallets('x402-gateway')
 
 /** Our own buyer wallets only: an env entry that names a retired address is not ours, and is dropped. */
 export function internalPayers(env: NodeJS.ProcessEnv = process.env): string[] {

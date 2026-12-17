@@ -26,6 +26,8 @@ import { getChain, getChainByEvmId, getChainById, nearTargetOf, usdcUnits, evmPu
 import { FORMER_CELO_PAYTO, isRetired, retiredPayToRefusal, retiredPublic } from './chains/retired.js'
 import { verifyAgent, reputationScore, riskCheck, agentPassport, type TxContext } from './asp/tools.js'
 import { parseJsonBounded } from './json-text.js'
+import { toolPricesUsd } from './tool-prices.js'
+import { ownEvmWallets } from './own-wallets.js'
 import {
   loadCeloSettlements,
   persistCeloSettlement,
@@ -175,14 +177,9 @@ const USDC_EIP712_DOMAIN = { name: 'USDC', version: '2' }
 export const CELO_TOOLS = ['verify_agent', 'reputation_score', 'risk_check', 'agent_passport'] as const
 export type CeloToolName = (typeof CELO_TOOLS)[number]
 
-/** Per-call USD prices - the SAME numbers the OKX trust suite charges (asp/payment.ts
- *  PRICES). Pinned by celo-x402.test.ts so the two rails cannot drift apart silently. */
-export const CELO_TOOL_PRICES_USD: Record<CeloToolName, number> = {
-  verify_agent: 0.001,
-  reputation_score: 0.002,
-  risk_check: 0.005,
-  agent_passport: 0.01,
-}
+/** Per-call USD prices, READ from the OKX trust suite's table (asp/payment.ts PRICES)
+ *  through tool-prices.ts rather than restated. celo-x402.test.ts still pins the numbers. */
+export const CELO_TOOL_PRICES_USD: Record<CeloToolName, number> = toolPricesUsd(CELO_TOOLS)
 
 const AGENT_ID_DOC =
   'ERC-8004 token id ("#1" is Celo\'s token 1 here: each chain numbers its own agents), a CAIP id ("eip155:42220:8004/1"), or a 0x owner address'
@@ -1384,19 +1381,7 @@ export async function celoServeTool(
  * hardcoding them is the point: they cannot be quietly unset the way an env var can.
  * CELO_INTERNAL_PAYERS (comma-separated) adds more without a deploy.
  */
-const CELO_INTERNAL_PAYERS = [
-  // Our buyer wallet until 2026-11-17 (CELO_BUYER_KEY), replaced then as a precaution and still ours: every
-  // settlement it paid stays internal. Lowercase on purpose, because payers are compared lowercased.
-  '0x8c8d9cd12d8896a40cf2115ee731258bb4983349',
-  // Our buyer wallet since 2026-11-17 (CELO_BUYER_KEY), listed before it paid anything.
-  '0x312963475c508eff66951b77989ca459ca41268f',
-  // The co-founder's wallet: the Self Agent ID human address, the KarmaGAP owner and the Celo
-  // grant payout address. Listed 2026-11-17 so a check it pays never reads as external demand.
-  '0x9ec344badf764ecc38518d48991961254584f8cc',
-  // The founder's wallet that holds our Celo x402 facilitator account at x402.celo.org. Listed
-  // 2026-11-17 for the same reason.
-  '0xe3130ca9061fc911b7f05e66d76ff44761fefb7e',
-]
+const CELO_INTERNAL_PAYERS = ownEvmWallets('celo')
 
 /** Ours only: an env entry that names a retired address (chains/retired.ts) is not ours, and is dropped. */
 function internalPayers(env: NodeJS.ProcessEnv): Set<string> {

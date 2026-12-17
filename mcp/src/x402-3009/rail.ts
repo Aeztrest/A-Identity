@@ -17,6 +17,8 @@
  * The tools sold are the same pure exports of asp/tools.ts the other rails use, imported
  * read-only. No ASP route, gateway, price or schema is touched.
  */
+import { toolPricesUsd } from '../tool-prices.js'
+import { ownEvmWallets } from '../own-wallets.js'
 import {
   getChain,
   getChainById,
@@ -41,14 +43,9 @@ type Hex = `0x${string}`
 export const RAIL_TOOLS = ['verify_agent', 'reputation_score', 'risk_check', 'agent_passport'] as const
 export type RailToolName = (typeof RAIL_TOOLS)[number]
 
-/** Per-call BASE prices. The SAME numbers every other rail charges (asp/payment.ts
- *  PRICES and CELO_TOOL_PRICES_USD), pinned by the tests so the three cannot drift. */
-export const RAIL_BASE_PRICES_USD: Record<RailToolName, number> = {
-  verify_agent: 0.001,
-  reputation_score: 0.002,
-  risk_check: 0.005,
-  agent_passport: 0.01,
-}
+/** Per-call BASE prices, READ from asp/payment.ts PRICES through tool-prices.ts, so this
+ *  rail charges the same numbers as every other rail without restating them. */
+export const RAIL_BASE_PRICES_USD: Record<RailToolName, number> = toolPricesUsd(RAIL_TOOLS)
 
 const AGENT_ID_DOC = 'ERC-8004 token id ("#0"), a CAIP id, or a 0x owner address'
 
@@ -784,16 +781,7 @@ export type RailProof = {
  * a credential, and it cannot be quietly unset the way a variable can. Same decision the
  * Celo rail already records. X402_3009_INTERNAL_PAYERS adds more without a deploy.
  */
-const KNOWN_INTERNAL_PAYERS = [
-  // Our buyer wallet until 2026-11-17 (X402_3009_BUYER_KEY and CELO_BUYER_KEY), replaced then as a precaution and still
-  // ours: it is not compromised and not retired, and what it paid stays internal.
-  '0x8c8d9cd12d8896a40cf2115ee731258bb4983349',
-  // A team member's own wallet, listed so a check it paid could never read as external on either rail; see the same entry in
-  // x402-gateway/rail.ts.
-  '0x432bd8bb5b9e199677e6a3fa72ac9739030953fd',
-  // Our buyer wallet since 2026-11-17 (X402_3009_BUYER_KEY and CELO_BUYER_KEY), listed before it paid anything.
-  '0x312963475c508eff66951b77989ca459ca41268f',
-]
+const KNOWN_INTERNAL_PAYERS = ownEvmWallets('x402-3009')
 
 /** Buyer wallets that are ours. Labeled, never filtered out: hiding our own traffic would
  *  overstate external demand, and removing it would understate that the rail works. An env
