@@ -460,7 +460,7 @@ export async function deployStellarVault(
  * reverts only once the chain time is greater than the expiry (`block.timestamp > expiry` on
  * EVM, the same comparison on Soroban). So an expiry of the current second leaves the key
  * valid until that second ends, and on a fast chain that is several blocks (Arc Studio review
- * finding F-02, in OLYMPIX_SUBMISSION.md). 0 cannot stand in either, because 0 means no time bound at all. 1 is the
+ * finding F-02, in archive/applications/OLYMPIX_SUBMISSION.md). 0 cannot stand in either, because 0 means no time bound at all. 1 is the
  * smallest expiry that is already in the past on every chain, so the revoke holds from the
  * block that includes it.
  */

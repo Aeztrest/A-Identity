@@ -1,9 +1,9 @@
-> NEAR HACKATHON 2026 readers: this file is not that entry. A-Identity Guard for NEAR is described in [near/README.md](near/README.md).
+> NEAR HACKATHON 2026 readers: this file is not that entry. A-Identity Guard for NEAR is described in [near/README.md](../../near/README.md).
 
 # A-Identity: Stellar Pro Hackathon 2026, Scale Track
 
 > This file is the Stellar Pro Hackathon deliverable. The Arbitrum Open House Singapore entry is
-> [docs/arbitrum-open-house.md](docs/arbitrum-open-house.md).
+> [docs/arbitrum-open-house.md](../../docs/arbitrum-open-house.md).
 
 Istanbul, 2026-09-19 to 2026-09-21. Submitted against the Scale Track, which asks for two
 things beyond the usual deliverables: an accurate architecture diagram, and a
