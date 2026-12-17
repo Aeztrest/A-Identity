@@ -26,6 +26,7 @@ top-level folder is a planned change made together with those settings, not a ti
 | `near/` | The NEAR entry, with its own package and Cargo workspace | Deployed by hand, see [`near/README.md`](near/README.md) |
 | `algorand/` | The Algorand spend-policy contract source and its compiled artifacts | Deployed by hand |
 | `audit/` | The security review archive | Not shipped |
+| `archive/` | Old competition, grant and application documents, kept for the record. Map: [`archive/README.md`](archive/README.md) | Not shipped |
 | `tools/discord/` | An internal Discord tool | Not shipped |
 | `.github/` | CI workflows and Dependabot | GitHub Actions |
 
