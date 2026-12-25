@@ -18,6 +18,7 @@ import {
   getAgentActionPolicy,
   getTask,
   hireAgent,
+  followStoredState,
   initState,
   listAgentAudits,
   marketplaceCatalog,
@@ -447,6 +448,7 @@ async function boot(): Promise<void> {
   // Load persisted state (Postgres or JSON) before we start serving. A database that is still
   // waking gets a few tries before the boot gives up (storage.ts bootRead).
   await bootRead(() => initState())
+  followStoredState()
 
   server.listen(PORT, () => {
     // The port the server is bound to, which is PORT unless PORT is 0 (any free port).

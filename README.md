@@ -733,6 +733,7 @@ serverless).
   - `ARC_SIGNER_KEY` - funded key to broadcast real Arc writes (optional; without it
     writes are prepared/simulated and labeled as such).
   - `DATABASE_URL` - Postgres connection string for durable state.
+  - `A_IDENTITY_STATE_STORE` - `document` (default) or `records`, see "State in Postgres" in `mcp/README.md`.
 
 State persists to Postgres when `DATABASE_URL` is set, else to
 `mcp/data/platform.json` (gitignored). x402 replay protection (spent-payment

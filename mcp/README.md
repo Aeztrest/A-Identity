@@ -95,10 +95,39 @@ wallets, instructions (pay/purchase/rental/batch through the policy engine), the
 Gateway / CCTP rails. Writes are env-gated behind `ARC_SIGNER_KEY` (and, for Circle Wallets,
 `CIRCLE_API_KEY` + `CIRCLE_ENTITY_SECRET`); sensitive/expensive endpoints are rate-limited per IP.
 
+## State in Postgres
+
+With `DATABASE_URL` set, the platform state (agents, wallets, instructions, tasks, decisions) is
+kept in one of two ways, chosen by `A_IDENTITY_STATE_STORE`:
+
+- `document` (the default): one JSONB value in `app_state`, written whole on every save. Two
+  processes that run side by side, as they do during a deploy, erase each other's saves.
+- `records`: one row per record in `state_records`. A save takes in what other processes wrote
+  and writes only what changed. The document is still written beside it, so going back to
+  `document` loses nothing that was saved. The daily spend cap is still checked in each
+  process's memory: both spends are counted once the two have synced, not before.
+
+`npm run db:migrate` applies `migrations/*.sql` once each and records them (`-- --status` only
+lists). A change to the schema is a new file; an applied file is never edited. The tests are
+`npm run test:db`, against the local Postgres that `TEST_DATABASE_URL` names.
+
+Switching a live service from `document` to `records`:
+
+1. Take a database backup and restore it somewhere else to see that it works.
+2. Run `npm run db:migrate`.
+3. Suspend the backend, set `A_IDENTITY_STATE_STORE=records`, and start it. It must not overlap
+   with a process still on `document`: what that one saves is kept as a `platform-unmerged-*`
+   row in `app_state` and logged, but not merged. Leave the variable unset on the trust tools
+   service, which only reads the document.
+4. Look for "the state document was read into N records and compared" in the log. A start that
+   finds any difference changes nothing and exits.
+
+To go back, suspend the backend, unset the variable, and start it.
+
 ## Module map
 
 Modules are grouped by domain, one directory each. Entry points (`index.ts`, `http.ts`,
-`asp-gateway.ts`, `server.ts`), the `platform.ts` barrel and `storage.ts` must stay at the top level: their `dist/` paths are
+`asp-gateway.ts`, `server.ts`), the `platform.ts` barrel and `storage.ts` (with its pure half, `storage-records.ts`) must stay at the top level: their `dist/` paths are
 pinned by npm scripts, CI, Render, and `storage.ts` resolves `mcp/data/` relative to itself
 (unless `A_IDENTITY_DATA_DIR` names another folder).
 

@@ -586,7 +586,7 @@ function sqlShape(text: string): string {
 const parametersIn = (sql: string) => [...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1]))
 
 /** The statements a scan reads. Any other first word is reported, so a new kind is added here on purpose. */
-const STATEMENT_KIND = /^(create table|create index|create unique index|select|insert into|update|delete from)\b/
+const STATEMENT_KIND = /^(begin|commit|create table|create index|create unique index|select|insert into|update|delete from)\b/
 
 type StorageScan = {
   /** Every rule that does not hold, in words. Empty when storage.ts follows all of them. */
@@ -941,6 +941,7 @@ test('every statement in storage.ts that writes a jsonb table carries jsonbText 
     'celo_settlements.data',
     'gateway_settlements.data',
     'passkey_budgets.data',
+    'state_records.data',
     'stellar_settlements.data',
     'vtp_flows.data',
     'x402_settlements.data',
@@ -958,7 +959,7 @@ test('the scan reports a write that hands a document over without jsonbText, in 
   // file itself is never written. The first fourteen are the forms a reviewer added by hand.
   const source = readFileSync(STORAGE_SOURCE, 'utf8')
   const INSERT = "      await p.query('INSERT INTO gateway_settlements (data) VALUES ($1)', [jsonbText(rec)])"
-  const STATE = "['platform', jsonbText(data)]"
+  const STATE = "[id, jsonbText(data)]"
   const GUARD = `"data->>'outcome' = 'ambiguous'"`
   for (const anchor of [INSERT, STATE, GUARD]) assert.equal(source.split(anchor).length, 2, `storage.ts no longer holds exactly one: ${anchor}`)
   const after = (lines: string) => source.replace(INSERT, `${INSERT}\n${lines}`)
@@ -987,8 +988,8 @@ test('the scan reports a write that hands a document over without jsonbText, in 
     ],
     ['two documents, one of them without jsonbText', after(`${EXTRA}      await p.query('INSERT INTO extra_log (data, meta) VALUES ($1, $2)', [jsonbText(rec), rec])`), notJsonbText],
     // The state upsert, which goes through longQuery.
-    ['the state upsert handed the state itself', source.replace(STATE, "['platform', data]"), notJsonbText],
-    ['the state upsert handed JSON.stringify text', source.replace(STATE, "['platform', JSON.stringify(data)]"), /the call is handed JSON.stringify text/],
+    ['the state upsert handed the state itself', source.replace(STATE, '[id, data]'), notJsonbText],
+    ['the state upsert handed JSON.stringify text', source.replace(STATE, '[id, JSON.stringify(data)]'), /the call is handed JSON.stringify text/],
     ['longQuery around a variable', after("      const text = 'INSERT INTO gateway_settlements (data) VALUES ($1)'\n      await p.query(longQuery(text), [jsonbText(rec)])"), notOneLiteral],
     // The parameters.
     ['the parameters held in a variable', after("      const values = [rec]\n      await p.query('INSERT INTO gateway_settlements (data) VALUES ($1)', values)"), /its parameters are not a list written in the call/],

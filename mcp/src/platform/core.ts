@@ -6,7 +6,7 @@
  * internal symbols (state, save, id, ownsAgent, repOf, isShowcase, syncVaultPolicy, ...)
  * must never be re-exported.
  */
-import { flushStateDurably, loadState, saveState } from '../storage.js'
+import { flushStateDurably, followAfterBoot, loadState, saveState } from '../storage.js'
 import { ARC_CHAIN } from '../chains/index.js'
 import type { ActionPolicy, AuditEntry, AgentMeter } from '../policy/index.js'
 import type { KyaStatus, Task } from '../marketplace/marketplace.js'
@@ -567,6 +567,11 @@ export async function initState() {
     console.log(`[a-identity] vault migration: attributed ${migrated} vault(s) to ${ARC_CHAIN.caip2}`)
     save(state)
   }
+}
+
+/** For the entry that writes the state: take in what the process it replaces still writes (storage.ts followAfterBoot). */
+export function followStoredState(): void {
+  if (persistEnabled) followAfterBoot(state)
 }
 
 export const id = (prefix: string) =>

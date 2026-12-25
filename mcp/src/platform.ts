@@ -20,7 +20,7 @@
  * State persists to mcp/data/platform.json so restarts keep the demo alive.
  */
 export type { Permissions, VelocityPolicy, Service, PlatformAgent, PlatformUser, Wallet, InstructionType, Instruction, State, FeedbackEntry } from './platform/core.js'
-export { __resetPlatformStateForTests, initState, refreshPlatformState } from './platform/core.js'
+export { __resetPlatformStateForTests, followStoredState, initState, refreshPlatformState } from './platform/core.js'
 export { recordWallet, assignWallet, getWalletBalance, createAgent, listPlatformAgents, walletControlProven, formerlyProvenAddress, recordProvesAddress, recordAtAddress, recordHoldsEvidence, reputationForQuery, updateAgentLogo, anchorAgentOnchain, sanitizeLogoUrl, MAX_LOGO_DATA_URL_CHARS, getUserProfile, updateUserAvatar, getUserWallets, linkUserWallet, unlinkUserWallet, subjectsLinkedToWallet } from './platform/agents.js'
 export { startKyaChallenge, verifyKya, getAgentKya, revokeAgentKya, startClaimChallenge, verifyAgentClaim, markImportedAgent } from './platform/kya.js'
 export { startCirclePolicyChallenge, attestCirclePolicy, getCirclePolicyAttestation, circleAgentWalletFor, bandsFromPolicy, capBand, policyHashOf } from './platform/circle-policy.js'

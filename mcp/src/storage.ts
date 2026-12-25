@@ -5,10 +5,15 @@
  * the whole state is persisted to Postgres as a single JSONB blob. Otherwise it
  * falls back to a local JSON file (dev). Writes are debounced; there is no mock
  * data - an empty store simply starts empty.
+ *
+ * With A_IDENTITY_STATE_STORE=records as well, the state is kept one row per record
+ * instead, and the document is still written beside it (see "the record store" below).
  */
+import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { baseOf, canonical, changesSince, joinRecords, MIRROR_KEY, recordKey, splitState, takeIn, type RemoteRecord } from './storage-records.js'
 
 /**
  * Where the state and every log are kept as files when there is no database: the data folder
@@ -19,6 +24,12 @@ import { fileURLToPath } from 'node:url'
 const DATA_DIR = process.env.A_IDENTITY_DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), '..', 'data')
 const DATA_FILE = join(DATA_DIR, 'platform.json')
 const DB_URL = process.env.DATABASE_URL
+
+/** How the state is kept in the database: one document (the default), or one row per record. */
+const STATE_STORE = process.env.A_IDENTITY_STATE_STORE?.trim() || 'document'
+if (STATE_STORE !== 'document' && STATE_STORE !== 'records') {
+  throw new Error('A_IDENTITY_STATE_STORE must be "document" or "records"')
+}
 
 /**
  * What a failure says went wrong. A connect that every address of a host refused is an
@@ -76,7 +87,8 @@ export const PG_CONNECT_TIMEOUT_MS = 10_000
 
 /**
  * How long one statement may run before the client gives up on it and fails it. Every statement
- * here stands alone, with no transaction around it, and there are two kinds.
+ * here stands alone, with no transaction around it, except those of the record store, whose
+ * connection is closed when one of them is cut. There are two kinds.
  *
  * Work of a fixed size gets PG_QUERY_TIMEOUT_MS, the pool's default: a read, an insert or a
  * conditional update of one row, a CREATE TABLE IF NOT EXISTS, a trim, and the full read of a
@@ -87,7 +99,7 @@ export const PG_CONNECT_TIMEOUT_MS = 10_000
  * waiting on is cut.
  *
  * Work that grows with the data gets PG_LONG_QUERY_TIMEOUT_MS, statement by statement
- * (longQuery): the read and the upsert of the state document, which is one JSONB value holding
+ * (longQuery): the read of the state records, the read and the upsert of the state document, which is one JSONB value holding
  * every agent, wallet, instruction, task and audit entry, and the reads that take a whole table
  * with no cap on its rows (spent_payments, both reads of vtp_flows, arc_admitted_vaults). Thirty
  * seconds would start cutting those once the data is large enough, and a cut state write fails
@@ -188,8 +200,8 @@ async function getPool() {
 export async function loadState<T>(): Promise<T | null> {
   const p = await getPool()
   if (p) {
-    const r = await p.query(longQuery('SELECT data FROM app_state WHERE id = $1'), ['platform'])
-    return (r.rows[0]?.data as T) ?? null
+    if (STATE_STORE === 'records') return (await loadRecords(p)) as T | null
+    return ((await readDocument(p, 'platform')) as T) ?? null
   }
   try {
     return JSON.parse(readFileSync(DATA_FILE, 'utf8')) as T
@@ -373,14 +385,192 @@ async function writeState(data: unknown, getPoolFn: () => Promise<unknown>): Pro
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = (await getPoolFn()) as any
   if (p) {
-    await p.query(
-      longQuery('INSERT INTO app_state (id, data) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET data = $2'),
-      ['platform', jsonbText(data)],
-    )
+    if (STATE_STORE === 'records') await writeRecords(p, data as Record<string, unknown>)
+    else await writeDocument(p, 'platform', data)
   } else {
     mkdirSync(DATA_DIR, { recursive: true })
     writeFileSync(DATA_FILE, JSON.stringify(data, null, 2))
   }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readDocument(p: any, id: string): Promise<Record<string, unknown> | null> {
+  const r = await p.query(longQuery('SELECT data FROM app_state WHERE id = $1'), [id])
+  return r.rows[0]?.data ?? null
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function writeDocument(p: any, id: string, data: unknown): Promise<void> {
+  await p.query(
+    longQuery('INSERT INTO app_state (id, data) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET data = $2'),
+    [id, jsonbText(data)],
+  )
+}
+
+// ── the record store ─────────────────────────────────────────────────────────────
+//
+// The document above is written whole on every save, from the memory of whichever process saves.
+// During a deploy two processes run at once, so the later save erases what the other one saved
+// after this one had read the state, and the save it erases was answered as written. The record
+// store keeps one row per agent, wallet, instruction, task, decision and so on. Each save is one
+// transaction that:
+//   1. takes a lock, so writers go one after another and row numbers (rev) rise in commit order;
+//   2. reads the rows others wrote since the last sync and merges them into memory;
+//   3. writes the rows this process changed;
+//   4. writes the document as well, marked with MIRROR_KEY, so going back to it loses nothing.
+//
+// A document without the mark was written by a process that does not know the records. At load it
+// is the newer truth (the first load, or a return from the document store) and is read into the
+// records; during a save it is kept under an id of its own and reported, never dropped.
+
+/** What the rows held at the last sync with them: the text of each record, and the highest rev read. */
+let synced: Synced = { base: new Map(), rev: 0 }
+
+/** Names this process in the rows it writes, so it does not merge its own writes into itself. */
+const WRITER = randomUUID()
+
+/** One transaction under the writers' lock. A connection that failed inside it is closed, which also gives up the lock. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function underRecordsLock<R>(p: any, work: (client: any) => Promise<R>): Promise<R> {
+  const client = await p.connect()
+  let failure: Error | undefined
+  // The pool listens for a lost connection only while it is idle; without a listener here it would end the process.
+  const lost = (e: Error) => {
+    failure = e
+  }
+  client.on('error', lost)
+  try {
+    await client.query('BEGIN')
+    // A process that stops in the middle of this would hold the lock; the server ends its session after this long.
+    await client.query("SELECT set_config('idle_in_transaction_session_timeout', '60000', true)")
+    await client.query('SELECT pg_advisory_xact_lock($1)', [7_264_001])
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (e) {
+    failure = e instanceof Error ? e : new Error(String(e))
+    throw e
+  } finally {
+    client.off('error', lost)
+    client.release(failure)
+  }
+}
+
+/** Rows written after `rev`, in the order the records were first stored. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readRecords(client: any, rev: number): Promise<{ records: (RemoteRecord & { writer: string })[]; rev: number }> {
+  const r = await client.query(longQuery('SELECT kind, id, data, deleted, writer, rev FROM state_records WHERE rev > $1 ORDER BY seq'), [rev])
+  let highest = rev
+  const records = r.rows.map((row: { kind: string; id: string; data: unknown; deleted: boolean; writer: string; rev: string }) => {
+    highest = Math.max(highest, Number(row.rev))
+    return { kind: row.kind, id: row.id, value: row.data, deleted: row.deleted, writer: row.writer }
+  })
+  return { records, rev: highest }
+}
+
+type Synced = { base: Map<string, string>; rev: number }
+
+/** Write what `state` holds beyond `from`. Returns the sync that is true once this is committed, or null when nothing differed. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function writeChanges(client: any, state: Record<string, unknown>, from: Synced): Promise<Synced | null> {
+  // Taken before the first wait: a change made in memory while the rows are written is left for the next save.
+  const { write, remove } = changesSince(state, from.base)
+  if (write.length === 0 && remove.length === 0) return null
+  const next: Synced = { base: new Map(from.base), rev: from.rev }
+  for (const r of write) {
+    const stored = await client.query(
+      'INSERT INTO state_records (kind, id, data, writer) VALUES ($1, $2, $3, $4) ON CONFLICT (kind, id) DO UPDATE SET data = $3, writer = $4, deleted = false, rev = DEFAULT, updated_at = now() RETURNING rev',
+      [r.kind, r.id, jsonbText(JSON.parse(r.text)), WRITER],
+    )
+    next.base.set(recordKey(r.kind, r.id), r.text)
+    next.rev = Number(stored.rows[0].rev)
+  }
+  for (const r of remove) {
+    const gone = await client.query('UPDATE state_records SET deleted = true, writer = $3, rev = DEFAULT, updated_at = now() WHERE kind = $1 AND id = $2 RETURNING rev', [r.kind, r.id, WRITER])
+    next.base.delete(recordKey(r.kind, r.id))
+    if (gone.rows.length > 0) next.rev = Number(gone.rows[0].rev)
+  }
+  return next
+}
+
+/** Keep a document under an id of its own, for a person to look at. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function keepAside(client: any, why: string, doc: unknown): Promise<string> {
+  const id = `platform-${why}-${new Date().toISOString()}`
+  await writeDocument(client, id, doc)
+  return id
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function loadRecords(p: any): Promise<Record<string, unknown> | null> {
+  return underRecordsLock(p, async (client) => {
+    await client.query("CREATE TABLE IF NOT EXISTS state_records (kind text NOT NULL, id text NOT NULL, data jsonb NOT NULL, deleted boolean NOT NULL DEFAULT false, writer text NOT NULL, rev bigserial NOT NULL, seq bigserial NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (kind, id))")
+    await client.query('CREATE INDEX IF NOT EXISTS state_records_rev ON state_records (rev)')
+    // A deleted row stays a week so that a process still running hears of it, which takes minutes.
+    await client.query("DELETE FROM state_records WHERE deleted AND updated_at < now() - interval '7 days'")
+    const stored = await readRecords(client, 0)
+    const live = stored.records.filter((r) => !r.deleted)
+    const doc = await readDocument(client, 'platform')
+    if (doc === null || MIRROR_KEY in doc) {
+      synced = { base: baseOf(live), rev: stored.rev }
+      return live.length > 0 ? joinRecords(live) : null
+    }
+    // Written by a process that does not know the records: read it into them, keeping both as they were.
+    const kept = [await keepAside(client, 'before-records', doc)]
+    if (live.length > 0) kept.push(await keepAside(client, 'replaced-records', joinRecords(live)))
+    await writeChanges(client, doc, { base: baseOf(live), rev: stored.rev })
+    const after = await readRecords(client, 0)
+    const rows = after.records.filter((r) => !r.deleted)
+    const state = joinRecords(rows)
+    const [expected, got] = [splitState(doc), new Map(rows.map((r) => [recordKey(r.kind, r.id), r]))]
+    const wrong = [...new Set([...expected.keys(), ...got.keys()])].filter((k) => canonical(expected.get(k)?.value) !== canonical(got.get(k)?.value))
+    if (wrong.length > 0) throw new Error(`the state document was not read into records: ${wrong.length} of ${expected.size} records differ, and nothing was changed`)
+    await writeDocument(client, 'platform', { ...state, [MIRROR_KEY]: { rev: after.rev } })
+    synced = { base: baseOf(rows), rev: after.rev }
+    console.log(`[storage] the state document was read into ${got.size} records and compared; kept as ${kept.join(' and ')}`)
+    return state
+  })
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function writeRecords(p: any, state: Record<string, unknown>): Promise<void> {
+  const next = await underRecordsLock(p, async (client) => {
+    const { records, rev } = await readRecords(client, synced.rev)
+    const theirs = records.filter((r) => r.writer !== WRITER)
+    // Committed by others, so true whatever becomes of this transaction.
+    const clashes = takeIn(state, synced.base, theirs)
+    // Our own row can only be news when a commit was answered with an error and had still happened.
+    for (const r of records) {
+      if (r.writer !== WRITER) continue
+      if (r.deleted) synced.base.delete(recordKey(r.kind, r.id))
+      else synced.base.set(recordKey(r.kind, r.id), baseOf([r]).get(recordKey(r.kind, r.id))!)
+    }
+    synced.rev = rev
+    for (const c of clashes) console.error(`[storage] two processes changed the same value, and this one's was kept: ${c}`)
+    const written = await writeChanges(client, state, synced)
+    if (written === null && theirs.length === 0) return null
+    const r = await client.query("SELECT data->'_records' AS mark FROM app_state WHERE id = $1", ['platform'])
+    if (r.rows.length > 0 && r.rows[0].mark === null) {
+      const id = await keepAside(client, 'unmerged', await readDocument(client, 'platform'))
+      console.error(`[storage] a process that does not know the state records wrote the state document; it is kept as ${id} and is not in the state`)
+    }
+    await writeDocument(client, 'platform', { ...state, [MIRROR_KEY]: { rev: written?.rev ?? rev } })
+    return written
+  })
+  if (next !== null) synced = next
+}
+
+/** When a process that has just started looks for what the one it replaces still writes. The host gives that one 30 s to stop. */
+export const FOLLOW_AFTER_BOOT_MS = [5_000, 15_000, 30_000, 60_000, 120_000]
+
+/**
+ * Take in what the process this one replaces writes while it finishes. Every save does it too;
+ * this covers a new process nobody writes through yet. Does nothing with the document store,
+ * where a save would erase those writes.
+ */
+export function followAfterBoot(state: unknown): void {
+  if (!DB_URL || STATE_STORE !== 'records') return
+  for (const ms of FOLLOW_AFTER_BOOT_MS) setTimeout(() => saveState(state), ms).unref()
 }
 
 /** writeState, with its outcome kept in lastWriteFailure. Every write of the state goes through it. */

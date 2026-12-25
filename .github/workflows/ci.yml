@@ -126,3 +126,43 @@ jobs:
           npm run e2e:guardrail --prefix mcp
           npm run http-smoke --prefix mcp
           kill $BACKEND 2>/dev/null || true
+
+  # The state store against a real Postgres: two processes saving at once, the read of the old
+  # document into records, and the migrations. Then the product end to end on the record store.
+  state-on-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mcp/.node-version
+
+      - name: Install backend deps
+        run: npm install --prefix mcp
+
+      - name: State store and migrations
+        run: npm run test:db --prefix mcp
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+
+      - name: Full E2E flow on the record store
+        run: |
+          npm run db:migrate --prefix mcp
+          node mcp/dist/http.js &
+          BACKEND=$!
+          for i in $(seq 1 30); do curl -sf http://localhost:3399/health >/dev/null && break; sleep 1; done
+          npm run e2e --prefix mcp
+          npm run e2e:guardrail --prefix mcp
+          kill $BACKEND 2>/dev/null || true
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+          A_IDENTITY_STATE_STORE: records

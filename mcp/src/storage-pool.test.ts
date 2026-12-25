@@ -338,20 +338,21 @@ const LONG_STATEMENTS = [
   "SELECT data FROM vtp_flows ORDER BY data->>'createdAt' ASC, flow_id ASC",
   "SELECT data FROM vtp_flows WHERE data->>'outcome' NOT IN ('opening', 'abandoned') ORDER BY data->>'createdAt' ASC, flow_id ASC",
   'SELECT hash FROM spent_payments',
+  'SELECT kind, id, data, deleted, writer, rev FROM state_records WHERE rev > $1 ORDER BY seq',
 ]
 
 test('the state document and the whole-table reads run under the long bound, and nothing else does (read from source)', () => {
-  // This test reads the source of storage.ts; it runs nothing. Two of the six statements (the
-  // state read and the spent-payment read) are only reachable through the real pool, so the
+  // This test reads the source of storage.ts; it runs nothing. Three of the seven statements (the
+  // state read, the spent-payment read and the record read) are only reachable through the real pool, so the
   // list is held here once for all of them; the next test runs the other four.
   const source = readFileSync(new URL('../src/storage.ts', import.meta.url), 'utf8')
   const long = [...source.matchAll(/\.query\(\s*longQuery\((['"])(.*?)\1\)/g)].map((m) => m[2])
   assert.deepEqual([...long].sort(), LONG_STATEMENTS)
-  // longQuery appears as its own definition and in those six calls, nowhere else.
+  // longQuery appears as its own definition and in those seven calls, nowhere else.
   assert.equal([...source.matchAll(/\blongQuery\(/g)].length, 1 + LONG_STATEMENTS.length)
-  // Every read here that takes a table without a WHERE or a LIMIT is either one of the six or
+  // Every read here that takes a table without a WHERE or a LIMIT is either one of the seven or
   // the full read of a log that is trimmed to its cap when a row is added.
-  const wholeReads = [...source.matchAll(/\.query\(\s*(?:longQuery\()?(['"])(SELECT (?:(?!\1).)*)\1/g)].map((m) => m[2]).filter((q) => !/\bWHERE\b|\bLIMIT\b/.test(q))
+  const wholeReads = [...source.matchAll(/\.query\(\s*(?:longQuery\()?(['"])(SELECT (?:(?!\1).)*)\1/g)].map((m) => m[2]).filter((q) => /\bFROM\b/.test(q) && !/\bWHERE\b|\bLIMIT\b/.test(q))
   const capped = wholeReads.filter((q) => !LONG_STATEMENTS.includes(q))
   assert.ok(capped.length >= 1)
   for (const q of capped) assert.match(q, /^SELECT data FROM (?:celo|x402|stellar|algorand|gateway)_settlements ORDER BY /, `an uncapped read without the long bound: ${q}`)
