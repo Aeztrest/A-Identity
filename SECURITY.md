@@ -6,7 +6,7 @@ The correction matters more here than in a marketing page: a reader deciding how
 to treat these credentials was being told the blast radius was test funds.
 
 What is accurate today, and what the registry
-([`mcp/src/chains/registry.ts`](mcp/src/chains/registry.ts)) will confirm, because it is the
+([`apps/api/src/chains/registry.ts`](apps/api/src/chains/registry.ts)) will confirm, because it is the
 single source of truth and a test fails the build if any other file disagrees:
 
 - **12 chains, 7 of them mainnet.** All seven mainnets are `live`: Arc Mainnet,
@@ -26,7 +26,7 @@ single source of truth and a test fails the build if any other file disagrees:
   EIP-3009 rail paused there on 2026-11-11.
 - **We hold no private key of a user, and since 2026-11-22 that needs one qualification.**
   An agent's wallet is one of two kinds. A key generated in the browser
-  ([`src/components/app/agent/RegisterForm.tsx`](src/components/app/agent/RegisterForm.tsx))
+  ([`apps/web/src/components/app/agent/RegisterForm.tsx`](apps/web/src/components/app/agent/RegisterForm.tsx))
   is seen only by its owner; the server only ever sees the public address. A hosted wallet,
   the default for a new agent and on Arc testnet only, is a Circle developer-controlled
   wallet: Circle holds the key and nobody is shown one, but this server can instruct
@@ -47,7 +47,7 @@ Robinhood Chain Testnet signers confirmed removed by 2026-11-14 (see
 previous version of this file listed exactly one of them and described it as test funds.
 
 No secret is committed to git. Runtime credentials live in the host env (Render) and, for
-local development, in `mcp/.env` (git-ignored). The frontend build bakes in only *public*
+local development, in `apps/api/.env` (git-ignored). The frontend build bakes in only *public*
 values, such as the WalletConnect project id.
 
 ### Chain signers, one per registry entry
@@ -85,8 +85,8 @@ single compromise does not spend.
 
 | Env var | What it is |
 | --- | --- |
-| `X402_3009_SIGNER_KEY` | Broadcaster for the EIP-3009 rail. Overrides the chain signer when set (`signerKey()` in [`x402-3009/engine.ts`](mcp/src/x402-3009/engine.ts)). Since 2026-11-11 its address is `0x760342469785d06Dc23F8b491a53cA2ebbEaa849`, a new random key that only pays gas: it broadcasts on Robinhood Chain and Arc Mainnet and receives nothing. The rail is paused on Base and Arbitrum One until this key has gas there. |
-| `X402_3009_BUYER_KEY` / `CELO_BUYER_KEY` | Our own buyer wallet, one key under both names. It pays our own rails in self-tests, so every payment it makes is labeled internal, never external demand. Only scripts on the founder's machine read it (`mcp/.env`); it is not set on the server, which needs neither name because both addresses are committed in [`mcp/src/arc/arc-owner-vault.ts`](mcp/src/arc/arc-owner-vault.ts). Since 2026-11-17 its address is `0x312963475c508Eff66951b77989ca459CA41268F`, a new random key made for this role only. Until then it was `0x8C8D9cd12d8896A40cf2115Ee731258Bb4983349`. The old address is not retired: it stays ours and on every internal payer list, and it is still the operator of the three launch-day vaults (session keys valid to 2027-01-15 on Arc Mainnet and 2027-01-07 on Robinhood Chain, lapsed 2026-11-15 on Arbitrum One), so do not fund those vaults. On 2026-11-18 its leftover balance moved to the founder's wallet `0xCB8824ffAF30687E36374C08eC52298b62871bdf`: 0.149355 USDC on Arc Mainnet (tx `0x120e54e05642ef1ff6e0d54d089cd95c0fc3014d10d6893ef4c15921db7c58b4`), and 0.225 USDC plus 0.378932 CELO on Celo (txs `0x64ac9183baa20be865f93d7d172371093f5aa4a13ec31d283d4b1ff2e664170a` and `0x6a18fe390b151fda451177dccfdeffd16aa16e91483280a96a0b7d13c8806936`). It still holds 0.48279 USDG on Robinhood Chain and 0.006 USDC in Circle Gateway on Arc, plus gas dust. |
+| `X402_3009_SIGNER_KEY` | Broadcaster for the EIP-3009 rail. Overrides the chain signer when set (`signerKey()` in [`x402-3009/engine.ts`](apps/api/src/x402-3009/engine.ts)). Since 2026-11-11 its address is `0x760342469785d06Dc23F8b491a53cA2ebbEaa849`, a new random key that only pays gas: it broadcasts on Robinhood Chain and Arc Mainnet and receives nothing. The rail is paused on Base and Arbitrum One until this key has gas there. |
+| `X402_3009_BUYER_KEY` / `CELO_BUYER_KEY` | Our own buyer wallet, one key under both names. It pays our own rails in self-tests, so every payment it makes is labeled internal, never external demand. Only scripts on the founder's machine read it (`apps/api/.env`); it is not set on the server, which needs neither name because both addresses are committed in [`apps/api/src/arc/arc-owner-vault.ts`](apps/api/src/arc/arc-owner-vault.ts). Since 2026-11-17 its address is `0x312963475c508Eff66951b77989ca459CA41268F`, a new random key made for this role only. Until then it was `0x8C8D9cd12d8896A40cf2115Ee731258Bb4983349`. The old address is not retired: it stays ours and on every internal payer list, and it is still the operator of the three launch-day vaults (session keys valid to 2027-01-15 on Arc Mainnet and 2027-01-07 on Robinhood Chain, lapsed 2026-11-15 on Arbitrum One), so do not fund those vaults. On 2026-11-18 its leftover balance moved to the founder's wallet `0xCB8824ffAF30687E36374C08eC52298b62871bdf`: 0.149355 USDC on Arc Mainnet (tx `0x120e54e05642ef1ff6e0d54d089cd95c0fc3014d10d6893ef4c15921db7c58b4`), and 0.225 USDC plus 0.378932 CELO on Celo (txs `0x64ac9183baa20be865f93d7d172371093f5aa4a13ec31d283d4b1ff2e664170a` and `0x6a18fe390b151fda451177dccfdeffd16aa16e91483280a96a0b7d13c8806936`). It still holds 0.48279 USDG on Robinhood Chain and 0.006 USDC in Circle Gateway on Arc, plus gas dust. |
 | `X402_STELLAR_TESTNET_FEE_PAYER` | Pays the network fee for every Stellar settlement we broadcast. **Live in production since 2026-08-24.** |
 | `X402_STELLAR_PUBNET_FEE_PAYER` | The same role on pubnet, spending **real value** on every mainnet Stellar sale. **Set on the hosted deployment**, which `/api/x402/stellar/status` answers for itself; without it the pubnet rail is fail-closed. Since 2026-09-15 its value is the dedicated XLM-only account `GAFVDEN6BC52WWPRPINOVENMXW3FU4LCSVVVA5C67RLPG4GAK6BE4SXY`; the first two mainnet sales (2026-08-27 and 2026-08-28) were broadcast by the vault operator key, before that split. See [Stellar operational posture](#stellar-operational-posture) below. |
 | `X402_STELLAR_TESTNET_OZ_KEY` / `X402_STELLAR_PUBNET_OZ_KEY` | OpenZeppelin Channels API keys, the fallback broadcaster of the x402 rail and the credential of the passkey relay (`POST /api/stellar/passkey/relay`). API keys of a third-party relayer, not Stellar account keys: they sign nothing. The pubnet one is set on the hosted deployment since 2026-12-24. |
@@ -115,7 +115,7 @@ single compromise does not spend.
   operating wallet until that day, and `0xF43F43D8aee114a71B164e1f6214BC7625a5742D`, the Celo
   pay-to and the owner of Celo agent #9759 until that day. Neither
   receives anything of ours any more. Both are on the retired list,
-  [`mcp/src/chains/retired.ts`](mcp/src/chains/retired.ts), which only ever keeps protections in
+  [`apps/api/src/chains/retired.ts`](apps/api/src/chains/retired.ts), which only ever keeps protections in
   place: a vault either one owns is refused and never counts, what either one pays never counts as
   external usage, neither can be a pay-to (a rail configured with one fails closed as not
   configured), and no server signer signs with a key that derives either. Never pay or fund either.
@@ -126,7 +126,7 @@ single compromise does not spend.
   `0xd305`). No variable that holds either retired key is set on the
   server, and the backend code refuses one anyway: a signer whose key derives a retired address builds no client
   and signs nothing, with a labeled reason
-  ([`mcp/src/chains/evm/client.ts`](mcp/src/chains/evm/client.ts)).
+  ([`apps/api/src/chains/evm/client.ts`](apps/api/src/chains/evm/client.ts)).
 - **A new key, for gas only.** `X402_3009_SIGNER_KEY` is now
   `0x760342469785d06Dc23F8b491a53cA2ebbEaa849`: it broadcasts EIP-3009 settlements on Robinhood
   Chain and Arc Mainnet, pays their gas and receives nothing, and the rail stays paused on Base
@@ -172,7 +172,7 @@ single compromise does not spend.
     are: they are retired in place. The same day our oracle validator revoked the feedback it had written
     for each (Base tx `0x8f75a0630fdf317240209e1aeda7c82af697e0d80a9d9740822d03e7cbae5adc`,
     Arbitrum One tx `0xa20cbe45f5d856fbac1ad8dfd701c02070a1e94b9925576f8ba5e2c7618d9bdc`).
-  - *`public/.well-known/agent-card.json`* no longer lists #1259 or #73232 in `registrations`.
+  - *`apps/web/public/.well-known/agent-card.json`* no longer lists #1259 or #73232 in `registrations`.
     Since 2026-11-18 it lists Robinhood Chain testnet #0, with the founder's wallet as its owner, and
     not #849980: the card is the ERC-8004 registration file of the agents whose tokenURI points at it,
     and #849980's tokenURI is its own inline Meridian metadata, so it is ours but a different agent.
@@ -216,10 +216,10 @@ the first one is tracked as an open audit finding rather than a settled decision
 
 - **Durable state, with one exception.** The platform blob, the x402 spent-payment set, and
   the Celo and Stellar settlement logs are all in Postgres
-  ([`mcp/src/storage.ts`](mcp/src/storage.ts)), so replay protection and the double-settle
+  ([`apps/api/src/storage.ts`](apps/api/src/storage.ts)), so replay protection and the double-settle
   guard survive a restart and would survive a second instance. This file previously said
   they were in-memory; that stopped being true when Neon was wired in.
-  **Rate-limit buckets are still process-local** ([`mcp/src/http.ts`](mcp/src/http.ts)),
+  **Rate-limit buckets are still process-local** ([`apps/api/src/http.ts`](apps/api/src/http.ts)),
   so a horizontally-scaled deploy would multiply every limit by the instance count.
 - **The Stellar daily fee budget used to fail open, and no longer does (F-05, fixed
   2026-08-24).** `feeSpentOnDay` was written fail-closed, but the loader it called returned
@@ -227,9 +227,9 @@ the first one is tracked as an open audit finding rather than a settled decision
   spent today" and the ceiling silently stopped applying. It became reachable in production
   the day the Stellar rail was switched on. The loader now returns a result that
   distinguishes *empty* from *unreadable*
-  ([`storage.ts`](mcp/src/storage.ts)), and an unreadable log is charged as
+  ([`storage.ts`](apps/api/src/storage.ts)), and an unreadable log is charged as
   `FEE_BUDGET_UNKNOWN`
-  ([`x402-stellar/settle.ts`](mcp/src/x402-stellar/settle.ts)), which spends nothing.
+  ([`x402-stellar/settle.ts`](apps/api/src/x402-stellar/settle.ts)), which spends nothing.
   Recorded here rather than deleted, because a guard that once said one thing and did
   another is worth remembering.
 - **The Stellar self-broadcast path used to have no unit test (F-04, closed 2026-08-25).**
@@ -248,9 +248,9 @@ the first one is tracked as an open audit finding rather than a settled decision
   an acceptance in that file, which names its install paths, its reason and the date it lapses. Two
   do:
   - *high,* `zod` (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6): validating an oversized array can
-    exhaust memory. Every copy of ours is on 4.6.7: `mcp` and `trust-guard`, and `trust-mcp`
+    exhaust memory. Every copy of ours is on 4.6.7: `apps/api` and `trust-guard`, and `trust-mcp`
     since 2026-11-21 (unreleased: the published 0.4.7 still declares zod 3). The copies left
-    on zod 3 are pinned by third-party packages: Circle's kits in `mcp`, and the wallet kits and
+    on zod 3 are pinned by third-party packages: Circle's kits in `apps/api`, and the wallet kits and
     the Coinbase CDP SDK in the frontend.
   - *high,* `decode-uri-component` in `package-lock.json` (GHSA-qr28-fpjm-wq7f, fixed in
     0.5.1): quadratic work on runs of percent-encoded input. No compatible fix: 0.5.1 is
@@ -269,7 +269,7 @@ the first one is tracked as an open audit finding rather than a settled decision
   and discards the identity check, leaving the connection open to an active
   man-in-the-middle. `PGSSLROOTCERT` names a private CA and keeps the check;
   `PGSSL_ALLOW_UNVERIFIED=true` restores the old behaviour and warns on every boot.
-  `node mcp/scripts/check-db-tls.mjs` reports whether a given `DATABASE_URL` verifies
+  `node apps/api/scripts/check-db-tls.mjs` reports whether a given `DATABASE_URL` verifies
   without printing it. Confirmed live against Neon on 2026-08-27.
 - **Rate limiting** is a per-IP fixed window on auth challenges, the magic-link email, the
   on-chain demo endpoints and every POST that broadcasts from the shared signer. Enough to
@@ -320,7 +320,7 @@ of 2026-09-15, except the entry about the operator key, which is dated 2026-12-2
   worth watching. Rotating it is the rotation procedure above plus one confirmed settlement.
   On testnet the overlap remains: `X402_STELLAR_TESTNET_FEE_PAYER` is still the vault
   operator `GDZXSO4AOKPSHMQZMBNEEBQNYOIF7TWDPD7K2U5VAPKFN3QIAIELTAN6`, which
-  `mcp/scripts/stellar-key-roles.mjs` reports as a warning. That one is test money.
+  `apps/api/scripts/stellar-key-roles.mjs` reports as a warning. That one is test money.
 
 - **The pubnet operator key is on the server, and in a local keystore (2026-12-24).**
   Since 2026-12-24 at about 17:49 UTC `STELLAR_PUBNET_SIGNER_SECRET` is set on the hosted
@@ -329,7 +329,7 @@ of 2026-09-15, except the entry about the operator key, which is dated 2026-12-2
   is also in the founder's local Stellar CLI keystore, so it is on the founder's machine as
   well as on the server. It is the general signer of the pubnet descriptor: with it set, the
   backend signs, sources and pays for the Stellar pubnet vault writes it executes, on the
-  passkey path and in the agent platform's own vault code (`mcp/src/platform/vault.ts`); x402
+  passkey path and in the agent platform's own vault code (`apps/api/src/platform/vault.ts`); x402
   settlements and the CCTP bridge have keys of their own. On the passkey path that is the
   deploy of a
   user's vault (as its operator, never its owner), an optional seed out of the operator's
@@ -367,8 +367,8 @@ of 2026-09-15, except the entry about the operator key, which is dated 2026-12-2
   2026-10-31, from a 5.625 s close measured on 2026-08-24. The weekly workflow
   `.github/workflows/stellar-ops.yml` goes red at 45 days remaining, and also audits
   key-role overlap and allowlist drift, so none of the three depends on anyone
-  remembering. `mcp/scripts/stellar-vault-allowlist.mjs` and
-  `mcp/scripts/stellar-key-roles.mjs` are the same checks, runnable by hand.
+  remembering. `apps/api/scripts/stellar-vault-allowlist.mjs` and
+  `apps/api/scripts/stellar-key-roles.mjs` are the same checks, runnable by hand.
 
 - **RPC failover is reads only, deliberately.** Each Stellar descriptor carries a primary
   RPC and one or two independent fallbacks, and a read that fails moves down the list. A

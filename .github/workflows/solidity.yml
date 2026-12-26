@@ -3,9 +3,9 @@ name: Solidity
 # Scoped to the EVM contracts and their Foundry suite, so installing Foundry does not tax
 # every frontend commit. ci.yml stays node-only.
 #
-# Foundry here TESTS mcp/contracts/*.sol; it does not build what ships. The deployed
-# bytecode still comes from mcp/scripts/compile-contracts.mjs (npm solc), and
-# mcp/foundry.toml mirrors that script's compiler and optimizer settings so the code under
+# Foundry here TESTS apps/api/contracts/*.sol; it does not build what ships. The deployed
+# bytecode still comes from apps/api/scripts/compile-contracts.mjs (npm solc), and
+# apps/api/foundry.toml mirrors that script's compiler and optimizer settings so the code under
 # test is the code that gets deployed.
 #
 # The last step is the one worth protecting, the same idea as soroban.yml: it deletes or
@@ -16,31 +16,31 @@ name: Solidity
 on:
   push:
     paths:
-      - 'mcp/contracts/**'
-      - 'mcp/test-sol/**'
-      - 'mcp/foundry.toml'
-      - 'mcp/scripts/sol-negative-controls.mjs'
-      - 'mcp/scripts/compile-contracts.mjs'
-      - 'mcp/src/contracts/**'
-      - 'mcp/package.json'
-      - 'mcp/package-lock.json'
+      - 'apps/api/contracts/**'
+      - 'apps/api/test-sol/**'
+      - 'apps/api/foundry.toml'
+      - 'apps/api/scripts/sol-negative-controls.mjs'
+      - 'apps/api/scripts/compile-contracts.mjs'
+      - 'apps/api/src/contracts/**'
+      - 'apps/api/package.json'
+      - 'apps/api/package-lock.json'
       - '.github/workflows/solidity.yml'
   pull_request:
     paths:
-      - 'mcp/contracts/**'
-      - 'mcp/test-sol/**'
-      - 'mcp/foundry.toml'
-      - 'mcp/scripts/sol-negative-controls.mjs'
-      - 'mcp/scripts/compile-contracts.mjs'
-      - 'mcp/src/contracts/**'
-      - 'mcp/package.json'
-      - 'mcp/package-lock.json'
+      - 'apps/api/contracts/**'
+      - 'apps/api/test-sol/**'
+      - 'apps/api/foundry.toml'
+      - 'apps/api/scripts/sol-negative-controls.mjs'
+      - 'apps/api/scripts/compile-contracts.mjs'
+      - 'apps/api/src/contracts/**'
+      - 'apps/api/package.json'
+      - 'apps/api/package-lock.json'
       - '.github/workflows/solidity.yml'
   workflow_dispatch:
 
 defaults:
   run:
-    working-directory: mcp
+    working-directory: apps/api
 
 jobs:
   contracts:
@@ -65,7 +65,7 @@ jobs:
       - name: Tests (unit, fuzz, invariant)
         run: forge test
 
-      # Node 24 here for the npm 11 it ships. Dependabot writes mcp/package-lock.json with a
+      # Node 24 here for the npm 11 it ships. Dependabot writes apps/api/package-lock.json with a
       # newer npm (12.2.0 on 2026-12-09), which leaves out two optional peer entries (a
       # typescript 5 under @solana/web3.js and a utf-8-validate 5 under jayson) that npm 10
       # on Node 22 demands, so `npm ci` below went red on every Dependabot lockfile. npm 11

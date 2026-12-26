@@ -40,29 +40,29 @@ jobs:
           /tmp/gitleaks git --config .gitleaks.toml --redact --no-banner .
 
       - name: Install frontend deps
-        run: npm install
+        run: npm install --prefix apps/web
 
       - name: Install backend deps
-        run: npm install --prefix mcp
+        run: npm install --prefix apps/api
 
-      # Recompiles mcp/contracts/*.sol in memory with the pinned solc and fails when the
-      # committed artifacts in mcp/src/contracts differ by a byte. The deploy path, the
+      # Recompiles apps/api/contracts/*.sol in memory with the pinned solc and fails when the
+      # committed artifacts in apps/api/src/contracts differ by a byte. The deploy path, the
       # Sourcify verifier and the browser vault deployer all trust those artifacts, and
       # nothing else compares them with the source (commit 33c7df69 found them stale).
       - name: Contract artifacts match their Solidity source
-        run: npm run compile --prefix mcp -- --check
+        run: npm run compile --prefix apps/api -- --check
 
       - name: Lint frontend
         run: npm run lint
 
-      # Pure helpers under src/ (address and query parsing, network rows, short addresses), loaded
+      # Pure helpers under apps/web/src/ (address and query parsing, network rows, short addresses), loaded
       # through Node's type stripping. Separate from the mcp suite, whose count is quoted in the
       # docs.
       - name: Frontend unit tests
         run: npm test
 
       - name: Build backend + unit tests
-        run: npm test --prefix mcp
+        run: npm test --prefix apps/api
 
       - name: trust-guard's own tests
         run: npm test --prefix trust-guard
@@ -73,17 +73,17 @@ jobs:
 
       - name: Full E2E flow (start backend, drive the whole product, tear down)
         run: |
-          node mcp/dist/http.js &
+          node apps/api/dist/http.js &
           BACKEND=$!
           for i in $(seq 1 30); do curl -sf http://localhost:3399/health >/dev/null && break; sleep 1; done
           # Payments and identity end to end.
-          npm run e2e --prefix mcp
+          npm run e2e --prefix apps/api
           # The guardrail product end to end: policy storage, both live surfaces, the
           # planned one staying inert, the audit trail, the badge, ownership, and traction
           # accounting. Unit tests prove each piece; this proves they are wired together.
-          npm run e2e:guardrail --prefix mcp
+          npm run e2e:guardrail --prefix apps/api
           # MCP transport + REST companions against the same running server.
-          npm run http-smoke --prefix mcp
+          npm run http-smoke --prefix apps/api
           kill $BACKEND 2>/dev/null || true
 
       # Same pipeline Vercel runs at deploy: repo checks (SEO/structured data,
@@ -93,7 +93,7 @@ jobs:
       - name: Build frontend (check + typecheck + vite build + prerender)
         run: npm run build
 
-  # The host runs the Node version named in mcp/.node-version; the job above runs 22. This
+  # The host runs the Node version named in apps/api/.node-version; the job above runs 22. This
   # one builds, tests and starts the backend on the host's version, so raising that version
   # is checked here first. Without the file a Render service keeps the default of the day it
   # was created and never moves on.
@@ -104,27 +104,27 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: mcp/.node-version
+          node-version-file: apps/api/.node-version
 
-      # The backend tests read files the root packages provide.
+      # The backend tests read files and packages of the frontend.
       - name: Install frontend deps
-        run: npm install
+        run: npm install --prefix apps/web
 
       - name: Install backend deps
-        run: npm install --prefix mcp
+        run: npm install --prefix apps/api
 
       - name: Build backend + unit tests
-        run: npm test --prefix mcp
+        run: npm test --prefix apps/api
 
       - name: Start the backend and drive it end to end
         run: |
-          node mcp/dist/http.js &
+          node apps/api/dist/http.js &
           BACKEND=$!
           for i in $(seq 1 30); do curl -sf http://localhost:3399/health >/dev/null && break; sleep 1; done
-          curl -sf http://localhost:3399/health | grep "\"node\": \"v$(cat mcp/.node-version)\""
-          npm run e2e --prefix mcp
-          npm run e2e:guardrail --prefix mcp
-          npm run http-smoke --prefix mcp
+          curl -sf http://localhost:3399/health | grep "\"node\": \"v$(cat apps/api/.node-version)\""
+          npm run e2e --prefix apps/api
+          npm run e2e:guardrail --prefix apps/api
+          npm run http-smoke --prefix apps/api
           kill $BACKEND 2>/dev/null || true
 
   # The state store against a real Postgres: two processes saving at once, the read of the old
@@ -144,24 +144,24 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: mcp/.node-version
+          node-version-file: apps/api/.node-version
 
       - name: Install backend deps
-        run: npm install --prefix mcp
+        run: npm install --prefix apps/api
 
       - name: State store and migrations
-        run: npm run test:db --prefix mcp
+        run: npm run test:db --prefix apps/api
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
 
       - name: Full E2E flow on the record store
         run: |
-          npm run db:migrate --prefix mcp
-          node mcp/dist/http.js &
+          npm run db:migrate --prefix apps/api
+          node apps/api/dist/http.js &
           BACKEND=$!
           for i in $(seq 1 30); do curl -sf http://localhost:3399/health >/dev/null && break; sleep 1; done
-          npm run e2e --prefix mcp
-          npm run e2e:guardrail --prefix mcp
+          npm run e2e --prefix apps/api
+          npm run e2e:guardrail --prefix apps/api
           kill $BACKEND 2>/dev/null || true
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres

@@ -11,7 +11,7 @@ on:
   workflow_dispatch: {} # allow a manual "wake it now" run
 
 # Override in repo Settings, Secrets and variables, Actions, Variables if the host changes.
-# ASP_URL is the standalone trust tools service (mcp/src/asp-gateway.ts, declared in
+# ASP_URL is the standalone trust tools service (apps/api/src/asp-gateway.ts, declared in
 # render.yaml as "a-identity-asp"), a second free Render service that sleeps the same way.
 env:
   BACKEND_URL: ${{ vars.BACKEND_URL || 'https://a-identity-backend.onrender.com' }}

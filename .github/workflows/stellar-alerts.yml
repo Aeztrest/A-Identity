@@ -9,7 +9,7 @@ name: Stellar alerts
 # weekly job would miss most of them; a 30-minute one reads each ledger several hundred
 # times over before it ages out.
 #
-# What it does, all of it in mcp/scripts/stellar-event-alerts.mjs:
+# What it does, all of it in apps/api/scripts/stellar-event-alerts.mjs:
 #   - reads events from the last ledger it read (a cursor kept in the Actions cache), a few
 #     ledgers of overlap included, on both networks
 #   - opens ONE GitHub issue per event, labeled `stellar-alert`, and skips an event whose
@@ -28,7 +28,7 @@ name: Stellar alerts
 # same code path as a real one, and the run ends red on purpose. That run and its issue are
 # the recorded test of the alert path.
 #
-# Thresholds live in mcp/scripts/stellar-ops-lib.mjs (THRESHOLDS) and are published in
+# Thresholds live in apps/api/scripts/stellar-ops-lib.mjs (THRESHOLDS) and are published in
 # docs/chains/stellar-operations.mdx.
 
 on:
@@ -73,13 +73,13 @@ jobs:
       # `npm install`, not `npm ci`, for the reason stellar-ops.yml gives: the mcp lockfile
       # is missing an optional Linux dependency and `npm ci` exits before anything runs.
       - name: Install backend deps
-        run: npm install --prefix mcp
+        run: npm install --prefix apps/api
 
-      # The script imports the chain registry from mcp/dist, the same compiled output the
+      # The script imports the chain registry from apps/api/dist, the same compiled output the
       # server runs, so the vault ids, RPC hosts and token ids it reads are the published
       # ones and not a second copy.
       - name: Build
-        run: npm run build --prefix mcp
+        run: npm run build --prefix apps/api
 
       # The cursor. A cache entry is immutable, so every run saves under its own key and
       # restores the newest one by prefix. A lost cache is safe: the script then looks back
@@ -102,7 +102,7 @@ jobs:
           set +e
           flags=(--cursor-file .stellar-alerts/cursor.json)
           if [ "$TEST_ALERT" = "true" ]; then flags+=(--test-alert); fi
-          node mcp/scripts/stellar-event-alerts.mjs "${flags[@]}" 2>&1 | tee /tmp/alerts.txt
+          node apps/api/scripts/stellar-event-alerts.mjs "${flags[@]}" 2>&1 | tee /tmp/alerts.txt
           code=${PIPESTATUS[0]}
           set -e
           {

@@ -35,15 +35,15 @@ jobs:
           node-version: 22
 
       - name: Install backend deps
-        run: npm install --prefix mcp
+        run: npm install --prefix apps/api
 
-      # mcp/src/repo-checks/frontend-arc-vault.test.ts loads the vault page's rules straight from src/, and
-      # those import viem from the root install. Without this the job fails on a missing package.
+      # apps/api/src/repo-checks/frontend-arc-vault.test.ts loads the vault page's rules straight from apps/web/src/, and
+      # those import viem from the frontend install. Without this the job fails on a missing package.
       - name: Install frontend deps
-        run: npm install
+        run: npm install --prefix apps/web
 
       - name: Policy engine vectors (pure, offline)
-        run: npm test --prefix mcp
+        run: npm test --prefix apps/api
 
   live:
     name: Live public surfaces
@@ -99,7 +99,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
-          # This service (mcp/src/asp-gateway.ts) serves the trust tools free of charge, and
+          # This service (apps/api/src/asp-gateway.ts) serves the trust tools free of charge, and
           # published versions of the trust-guard library call it. Selling happens on the
           # rails checked by the `rails` job below. So a 200 is right here only together with
           # GET /health declaring payment.mode = free, and a 402 is a failure: those callers
@@ -237,7 +237,7 @@ jobs:
                     console.log('::error::The ' + process.env.RAIL + ' rail answered 402 with no accepts list, so there is nothing a buyer could pay.');
                     process.exit(1);
                   }
-                  // Retired and compromised, not A-Identity's (mcp/src/chains/retired.ts; a test holds this
+                  // Retired and compromised, not A-Identity's (apps/api/src/chains/retired.ts; a test holds this
                   // copy to that list because this job has no checkout). A challenge naming either sends a
                   // buyer's money to someone else.
                   const retiredCompromised = ['0xd305607510e0db2c95807173c7a05bea53c1ed36', '0xf43f43d8aee114a71b164e1f6214bc7625a5742d'];

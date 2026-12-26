@@ -1,5 +1,5 @@
-// GENERATED from mcp/src/chains/registry.ts.
-// Never hand-edit: run cd mcp && npm run gen:chains.
+// GENERATED from apps/api/src/chains/registry.ts.
+// Never hand-edit: run cd apps/api && npm run gen:chains.
 
 /** The Stellar networks the A-Identity chain registry declares, keyed by x402 network. `usdc`
  *  is the Stellar Asset Contract of Circle USDC on that network, in 7 decimals. */

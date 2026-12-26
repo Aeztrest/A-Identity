@@ -1,14 +1,14 @@
 # CLAUDE.md
 
 Guidance for AI coding agents working in this repo. Human-facing docs: README.md,
-ARCHITECTURE.md, CONTRIBUTING.md. Machine-facing product surface: public/llms.txt,
-public/llms-full.txt, public/.well-known/ (agent card, MCP server card, agent skills).
+ARCHITECTURE.md, CONTRIBUTING.md. Machine-facing product surface: apps/web/public/llms.txt,
+apps/web/public/llms-full.txt, apps/web/public/.well-known/ (agent card, MCP server card, agent skills).
 
 ## Ground rules (project law, enforced in review)
 
 - Plain ASCII punctuation in all prose, code comments, and UI copy: no em dashes, no
   curly quotes, no arrows outside code. English for code/commits/docs. The scope a test
-  actually enforces (mcp/src/repo-checks/ascii-punctuation.test.ts) is mcp/src, src, and the .mdx
+  actually enforces (apps/api/src/repo-checks/ascii-punctuation.test.ts) is apps/api/src, src, and the .mdx
   pages under docs/. On a docs page a blockquote, a code block or span, and a URL or link
   target keep their own punctuation, because they are someone else's words or an address;
   frontmatter does not, because title and description are our own published copy.
@@ -19,7 +19,7 @@ public/llms-full.txt, public/.well-known/ (agent card, MCP server card, agent sk
   a clean labeled no-op, never a crash and never a mock that looks real.
 - New UI uses semantic tokens (bg-background, text-foreground, warn/ok/danger), not raw
   palette classes. The dark theme is a scoped .dark class, not prefers-color-scheme.
-- Do not touch mcp/src/asp/ behavior, prices, or tool schemas casually: installed copies of
+- Do not touch apps/api/src/asp/ behavior, prices, or tool schemas casually: installed copies of
   the published libraries and the paid routes are built against those answers, prices and
   schemas; asp/payee-forms.test.ts holds every target form to its answer.
   One exception, by founder decision on 2026-11-18: the trust tools' Self Agent ID
@@ -34,65 +34,66 @@ public/llms-full.txt, public/.well-known/ (agent card, MCP server card, agent sk
   agent key that matched before answers exactly as before, and the answer says what was found
   without claiming an agent key it did not verify. counterparty_check rests its same-human
   signal on an ID an owner holds only when every agent-key read answered and the read found
-  every ID that owner holds and they name one human; mcp/src/identity/self-agent-id.test.ts holds each
+  every ID that owner holds and they name one human; apps/api/src/identity/self-agent-id.test.ts holds each
   mode and a failed read to its answer, and asp/payee-forms.test.ts is not edited for this
   exception.
 
-## Structure (see mcp/README.md "Module map" for the full version)
+## Structure (see apps/api/README.md "Module map" for the full version)
 
-- mcp/src/platform/ is layered (core at the bottom; a module imports only lower layers)
-  and mcp/src/platform.ts is a pure re-export barrel. The layer graph is enforced by
-  mcp/src/platform/layering.test.ts.
-- mcp/src is grouped by domain (arc, circle, stellar, identity, marketplace, payments, lib);
-  mcp/src/repo-checks/ holds the tests that read files outside mcp. mcp/src/cctp-stellar.ts stays
+- apps/api/src/platform/ is layered (core at the bottom; a module imports only lower layers)
+  and apps/api/src/platform.ts is a pure re-export barrel. The layer graph is enforced by
+  apps/api/src/platform/layering.test.ts.
+- apps/api/src is grouped by domain (arc, circle, stellar, identity, marketplace, payments, lib);
+  apps/api/src/repo-checks/ holds the tests that read files outside apps/api. apps/api/src/cctp-stellar.ts stays
   at the top because published links name that path.
-- mcp/src/http/ holds route-group handlers; mcp/src/http.ts stays the entry (dist path
+- apps/api/src/http/ holds route-group handlers; apps/api/src/http.ts stays the entry (dist path
   is pinned by scripts, CI, and Render).
-- mcp/src/x402-3009/ is the self-facilitated EIP-3009 payment rail: the buyer signs and
+- apps/api/src/x402-3009/ is the self-facilitated EIP-3009 payment rail: the buyer signs and
   pays no gas, we broadcast, and nothing counts as settled without a receipt carrying a
   matching Transfer log. Chain-generic on purpose, so a chain gets it by declaring a
   settlementTokens entry. Its signing domain is PROVEN against the token's live
   DOMAIN_SEPARATOR, never pasted; if it cannot be proven, no challenge is served.
-- mcp/src/chains/provenance.ts is the artifact ledger behind /proof/:rail: every tx we
+- apps/api/src/chains/provenance.ts is the artifact ledger behind /proof/:rail: every tx we
   claim, plus caveats a test forces to be non-empty. Explorer links are derived, never
   typed.
-- mcp/src/chains/registry.ts is the single source of truth for chains. A test fails the
-  build if any file under mcp/src outside chains/ hardcodes a chain id, an RPC or
+- apps/api/src/chains/registry.ts is the single source of truth for chains. A test fails the
+  build if any file under apps/api/src outside chains/ hardcodes a chain id, an RPC or
   explorer host, or a token address, for ANY chain in the registry: the forbidden list
   is generated from the registry rather than hand-written, so a new chain is guarded the
-  day it lands. Two limits stated rather than implied: the scan does not reach src/ or
-  scripts/ yet, and CAIP-2 ids are not banned because they legitimately appear in prose
+  day it lands. Two limits stated rather than implied: the scan does not reach apps/web/src/ or
+  apps/web/scripts/ yet, and CAIP-2 ids are not banned because they legitimately appear in prose
   and published copy. Exceptions are named with reasons in the test.
-- Generated files, never hand-edit: src/lib/chains.ts, src/lib/arc-ledger.ts,
-  src/lib/stellar/vault-builds.generated.ts, trust-guard/src/arc-mainnet.generated.ts and
-  trust-guard/src/stellar.generated.ts (all five: run cd mcp && npm run gen:chains),
-  mcp/src/contracts/AgentSpendPolicy.ts (run cd mcp && npm run compile), and
-  src/lib/contracts/agent-spend-policy.ts, the browser's copy of the vault build (run
-  cd mcp && npm run gen:contracts after compile). CI recompiles and fails on any drift.
-- Regex-locked files, edit with care: src/lib/blog.ts is scraped by
-  scripts/gen-sitemap.mjs (slug and tr keys at exact indents), and
-  src/components/sections/LandingFaq.tsx by scripts/check-structured-data.mjs
+- Generated files, never hand-edit: apps/web/src/lib/chains.ts, apps/web/src/lib/arc-ledger.ts,
+  apps/web/src/lib/stellar/vault-builds.generated.ts, trust-guard/src/arc-mainnet.generated.ts and
+  trust-guard/src/stellar.generated.ts (all five: run cd apps/api && npm run gen:chains),
+  apps/api/src/contracts/AgentSpendPolicy.ts (run cd apps/api && npm run compile), and
+  apps/web/src/lib/contracts/agent-spend-policy.ts, the browser's copy of the vault build (run
+  cd apps/api && npm run gen:contracts after compile). CI recompiles and fails on any drift.
+- Regex-locked files, edit with care: apps/web/src/lib/blog.ts is scraped by
+  apps/web/scripts/gen-sitemap.mjs (slug and tr keys at exact indents), and
+  apps/web/src/components/sections/LandingFaq.tsx by apps/web/scripts/check-structured-data.mjs
   (q/plain pairs at exact indents, matched against index.html's FAQPage JSON-LD);
   changing their shape breaks npm run build.
 
 ## Verification
 
-- Backend: cd mcp && npm test (tsc + 2949 unit tests; new test files must be added to the
-  test script in mcp/package.json, and the count literal in mcp/src/asp/proof.ts must
-  match the number of test() declarations). The mcp tests need the root npm ci first.
-- E2E: boot node mcp/dist/http.js, then npm run e2e, e2e:guardrail, http-smoke.
-- Solidity: cd mcp && npm run test:sol (Foundry unit, fuzz and invariant suite in
-  mcp/test-sol), then npm run test:sol:controls (each guard deleted in a temp copy must
-  turn the suite red). Needs mcp/lib/forge-std, fetched as in .github/workflows/solidity.yml.
-  Never edit mcp/contracts/*.sol casually: the deployed vaults are verified against them.
-- Frontend: npx tsc --noEmit and npm run lint from the repo root.
-- Any change under src/ makes the prerender snapshot stale: run npm run prerender once
+- Backend: cd apps/api && npm test (tsc + 2949 unit tests; new test files must be added to the
+  test script in apps/api/package.json, and the count literal in apps/api/src/asp/proof.ts must
+  match the number of test() declarations). The backend tests need npm ci --prefix apps/web first.
+- E2E: boot node apps/api/dist/http.js, then npm run e2e, e2e:guardrail, http-smoke.
+- Solidity: cd apps/api && npm run test:sol (Foundry unit, fuzz and invariant suite in
+  apps/api/test-sol), then npm run test:sol:controls (each guard deleted in a temp copy must
+  turn the suite red). Needs apps/api/lib/forge-std, fetched as in .github/workflows/solidity.yml.
+  Never edit apps/api/contracts/*.sol casually: the deployed vaults are verified against them.
+- Frontend: npx tsc --noEmit and npm run lint in apps/web.
+- Any change under apps/web/src/ makes the prerender snapshot stale: run npm run prerender once
   before npm run build (the build fails on a stale snapshot by design).
 - Run prerender with the production docs URL (VITE_DOCS_URL=https://a-identity.mintlify.site),
-  because a local .env.local can point it at localhost, and the guard in scripts/prerender.mjs refuses that.
-- Vault page on a real chain: node scripts/rehearse-arc-vault.mjs <baseUrl> runs the whole owner
+  because a local .env.local can point it at localhost, and the guard in apps/web/scripts/prerender.mjs refuses that.
+- Vault page on a real chain: node apps/web/scripts/rehearse-arc-vault.mjs <baseUrl> runs the whole owner
   flow in a browser on Arc testnet, with real transactions from a throwaway wallet and test USDC. It
   cannot show a real wallet's own screens, which still need a person.
+- The root package.json only forwards script names to apps/web; nothing is installed at the root.
 - Full local proof: npm run build then npm run smoke (renders every route against the
   live backend and fails on console errors).
 

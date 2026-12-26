@@ -341,7 +341,7 @@ nothing.
 <Warning>
   **Everything in the diagram and the table below is the 2026-09-19 rehearsal, not a
   device passkey.** Every owner signature in it came from a software P-256 key generated
-  inside our own script (`mcp/scripts/stellar-passkey-proof.mjs`). It proves the contract
+  inside our own script (`apps/api/scripts/stellar-passkey-proof.mjs`). It proves the contract
   path accepts a WebAuthn-format signature. It is not evidence that a person's device
   signed anything, and it is never presented as such.
 </Warning>
@@ -513,13 +513,13 @@ curl -sD- -o- -X POST \
 ```bash buyer.sh
 # Quote only: fetch the 402, print what it would cost and sign, then stop.
 # Needs no key and moves nothing.
-node mcp/scripts/x402-stellar-buyer.mjs \
+node apps/api/scripts/x402-stellar-buyer.mjs \
   --url https://a-identity-backend.onrender.com/api/x402/stellar/tools/verify_agent \
   --agent '#849980' --quote-only
 
 # The whole loop. X402_STELLAR_BUYER_SECRET is an S... seed for a DEDICATED
 # account holding the challenge's USDC and a trustline for it.
-X402_STELLAR_BUYER_SECRET=S... node mcp/scripts/x402-stellar-buyer.mjs \
+X402_STELLAR_BUYER_SECRET=S... node apps/api/scripts/x402-stellar-buyer.mjs \
   --url https://a-identity-backend.onrender.com/api/x402/stellar/tools/verify_agent \
   --agent '#849980'
 ```

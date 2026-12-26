@@ -43,8 +43,8 @@ The rules this document keeps:
 
 Chains in the registry: 8 live (Arc Mainnet, Circle Arc (Testnet), Stellar, Algorand,
 Base, Robinhood Chain, Arbitrum One, Celo), 4 beta (Stellar Testnet, Algorand Testnet,
-Robinhood Chain Testnet, Celo Sepolia (Testnet)). Read from `mcp/src/chains/registry.ts`
-through its generated mirror, never typed here.
+Robinhood Chain Testnet, Celo Sepolia (Testnet)). Read from
+`../api/src/chains/registry.ts` through its generated mirror, never typed here.
 
 ## Shipped
 
@@ -69,7 +69,7 @@ Newest first. Each item names the day it landed and where to check it.
   was delivered only after the email provider accepted it, and falls back to a mailto link
   when the server holds no key.
 
-  Evidence: [The server side](mcp/src/marketplace/feedback.ts), [The widget](src/components/feedback/FeedbackWidget.tsx).
+  Evidence: [The server side](apps/api/src/marketplace/feedback.ts), [The widget](apps/web/src/components/feedback/FeedbackWidget.tsx).
 
 - **One list of settlement logs behind every count** (2026-10-22; Trust and security)
 
@@ -77,7 +77,7 @@ Newest first. Each item names the day it landed and where to check it.
   module now feeds every count, and a log that fails to answer is an error on the page,
   never a zero.
 
-  Evidence: [The proof index](https://a-identity.xyz/proof), [The shared spec](src/lib/settlement-logs.ts).
+  Evidence: [The proof index](https://a-identity.xyz/proof), [The shared spec](apps/web/src/lib/settlement-logs.ts).
 
 - **Arc Acceleration Season progress, computed from the logs** (2026-10-19; Ecosystem)
 
@@ -153,7 +153,7 @@ Newest first. Each item names the day it landed and where to check it.
   Unit, fuzz and invariant tests for AgentSpendPolicy.sol, plus a control job that deletes
   each guard in a temporary copy and requires the suite to turn red.
 
-  Evidence: [The suite](mcp/test-sol), [The workflow](.github/workflows/solidity.yml).
+  Evidence: [The suite](apps/api/test-sol), [The workflow](.github/workflows/solidity.yml).
 
 - **Soroban vault v0.1.1: one refusal ladder for pay, owner_pay and withdraw** (2026-10-02; Spending limits)
 
@@ -274,7 +274,7 @@ Newest first. Each item names the day it landed and where to check it.
   unrecoverable. Mainnet stays opt-in only, capped, and returns a labeled prepared no-op
   wherever the keys are absent.
 
-  Chains: Circle Arc (Testnet), Stellar Testnet. Evidence: [The driver](mcp/src/cctp-stellar.ts), [Build on Stellar](https://a-identity.mintlify.site/chains/stellar).
+  Chains: Circle Arc (Testnet), Stellar Testnet. Evidence: [The driver](apps/api/src/cctp-stellar.ts), [Build on Stellar](https://a-identity.mintlify.site/chains/stellar).
 
 - **Wallet sign-in and linking on every chain family** (2026-09-09; Identity)
 
@@ -340,7 +340,7 @@ Newest first. Each item names the day it landed and where to check it.
   Three implementations of one policy model are a strength only while they agree, and on
   this gate they now do.
 
-  Evidence: [The contract](mcp/contracts/AgentSpendPolicy.sol).
+  Evidence: [The contract](apps/api/contracts/AgentSpendPolicy.sol).
 
 - **Stellar pubnet vault deployed, holding real USDC** (2026-08-24; Spending limits)
 
@@ -407,7 +407,7 @@ Newest first. Each item names the day it landed and where to check it.
   whether it would pass before anything is signed, and a brake on burst spending that
   trips on velocity rather than on the cap alone.
 
-  Evidence: [The policy module](mcp/src/policy/README.md).
+  Evidence: [The policy module](apps/api/src/policy/README.md).
 
 - **merchant_check: counterparty verification for agentic checkouts** (2026-08-09; Trust and security)
 
@@ -422,7 +422,7 @@ Newest first. Each item names the day it landed and where to check it.
   enforced by a test, and a unit suite whose size is asserted by a test rather than quoted
   here.
 
-  Evidence: [The layering test](mcp/src/platform/layering.test.ts), [The module map](mcp/README.md).
+  Evidence: [The layering test](apps/api/src/platform/layering.test.ts), [The module map](apps/api/README.md).
 
 ### July 2026
 
@@ -432,7 +432,7 @@ Newest first. Each item names the day it landed and where to check it.
   the work is delivered and released, with a composite leaderboard and public agent
   certificates.
 
-  Chains: Circle Arc (Testnet). Evidence: [The marketplace module](mcp/src/marketplace/marketplace.ts), [The Trust Explorer](https://a-identity.xyz/explorer).
+  Chains: Circle Arc (Testnet). Evidence: [The marketplace module](apps/api/src/marketplace/marketplace.ts), [The Trust Explorer](https://a-identity.xyz/explorer).
 
 - **Session keys, the Arc Memo audit trail, and Multicall3From batch settlement** (2026-07-19; Spending limits)
 
@@ -440,7 +440,7 @@ Newest first. Each item names the day it landed and where to check it.
   Kernel smart account; an on-chain Memo entry for every agent settlement; and batched
   settlement in one atomic transaction through Arc's Multicall3From.
 
-  Chains: Circle Arc (Testnet). Evidence: [The contract](mcp/contracts/AgentSpendPolicy.sol), [Arc proof](https://a-identity.xyz/proof/arc).
+  Chains: Circle Arc (Testnet). Evidence: [The contract](apps/api/contracts/AgentSpendPolicy.sol), [Arc proof](https://a-identity.xyz/proof/arc).
 
 - **The paid Trust Oracle listed on OKX.AI, on X Layer** (2026-07-17; Ecosystem)
 
@@ -459,7 +459,7 @@ Newest first. Each item names the day it landed and where to check it.
   the contract, so an agent's authority is bounded where the money sits rather than in a
   prompt.
 
-  Chains: Circle Arc (Testnet). Evidence: [The contract](mcp/contracts/AgentSpendPolicy.sol).
+  Chains: Circle Arc (Testnet). Evidence: [The contract](apps/api/contracts/AgentSpendPolicy.sol).
 
 ## In progress
 
@@ -481,7 +481,7 @@ Work underway now. No completion dates, on purpose.
   not absorb, so a horizontally scaled deploy would still multiply every limit by the
   instance count.
 
-  Evidence: [The rate buckets today](mcp/src/lib/rate-budget.ts).
+  Evidence: [The rate buckets today](apps/api/src/lib/rate-budget.ts).
 
 ## Committed
 
@@ -587,7 +587,7 @@ evidence you would expect to see is the fastest way to move an item up this list
 
 ---
 
-Generated from `src/lib/roadmap.ts` by `scripts/gen-roadmap.mjs`; do not edit by hand.
-Edit the data file, run `node scripts/gen-roadmap.mjs`, and `npm run check:roadmap` fails
+Generated from `apps/web/src/lib/roadmap.ts` by `apps/web/scripts/gen-roadmap.mjs`; do not
+edit by hand. Edit the data file, run `npm run roadmap`, and `npm run check:roadmap` fails
 the build while this file is stale. The same data renders the page at
 https://a-identity.xyz/roadmap.

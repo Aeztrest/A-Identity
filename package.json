@@ -1,94 +1,22 @@
 {
-  "name": "a-identity",
+  "name": "a-identity-repo",
   "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "description": "A-Identity, the passport and wallet for the agentic economy (UI and protocol shell)",
+  "description": "Shortcuts only: every script runs in apps/web, and nothing is installed here. The backend is apps/api.",
   "scripts": {
-    "dev": "vite",
-    "dev:all": "concurrently --names \"UI,MCP,DOCS\" --prefix-colors \"cyan,magenta,yellow\" \"npm run dev\" \"npm run mcp:http\" \"npm run docs\"",
-    "docs": "cd docs && npx --yes mint dev --port 3000",
-    "mcp:build": "npm run build --prefix mcp",
-    "mcp:http": "npm run build --prefix mcp && node mcp/dist/http.js",
-    "lint": "eslint \"src/**/*.{ts,tsx}\"",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "build": "npm run check && tsc --noEmit && vite build && node scripts/apply-prerender.mjs",
-    "preview": "vite preview",
-    "smoke": "vite build && node scripts/smoke.mjs --serve",
-    "smoke:only": "node scripts/smoke.mjs",
-    "check:seo": "node scripts/check-structured-data.mjs",
-    "check:skills": "node scripts/gen-agent-skills-index.mjs --check",
-    "check": "npm run check:seo && npm run check:skills && npm run check:oauth && npm run check:sitemap && npm run check:prerender && npm run check:roadmap && npm run check:contracts",
-    "check:contracts": "node scripts/check-vault-artifact.mjs",
-    "check:oauth": "node scripts/gen-oauth-mirror.mjs --check",
-    "roadmap": "node scripts/gen-roadmap.mjs",
-    "check:roadmap": "node scripts/gen-roadmap.mjs --check",
-    "sitemap": "node scripts/gen-sitemap.mjs",
-    "check:sitemap": "node scripts/gen-sitemap.mjs --check",
-    "prerender": "vite build && node scripts/prerender.mjs",
-    "check:prerender": "node scripts/check-prerender.mjs"
-  },
-  "dependencies": {
-    "@blockshake/defly-connect": "^1.2.1",
-    "@creit.tech/stellar-wallets-kit": "2.8.0",
-    "@perawallet/connect": "^1.6.1",
-    "@radix-ui/react-accordion": "^1.3.6",
-    "@radix-ui/react-dropdown-menu": "^2.2.3",
-    "@radix-ui/react-navigation-menu": "^1.4.3",
-    "@radix-ui/react-slot": "^1.5.3",
-    "@radix-ui/react-tooltip": "^1.2.16",
-    "@simplewebauthn/browser": "14.2.0",
-    "@walletconnect/ethereum-provider": "^2.26.2",
-    "algosdk": "^3.9.0",
-    "buffer": "^6.0.3",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "framer-motion": "^11.18.2",
-    "lucide-react": "^0.469.0",
-    "lute-connect": "^2.0.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
-    "smart-account-kit": "0.11.0",
-    "tailwind-merge": "^3.7.3",
-    "viem": "^2.58.8",
-    "zustand": "^5.0.14"
-  },
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@tailwindcss/vite": "^4.0.0",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "concurrently": "^10.1.0",
-    "eslint": "^10.15.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.4.26",
-    "globals": "^17.15.0",
-    "playwright": "^1.65.2",
-    "tailwindcss": "^4.0.0",
-    "typescript": "^5.7.0",
-    "typescript-eslint": "^8.63.0",
-    "vite": "^8.4.4"
-  },
-  "overrides": {
-    "axios": "^1.22.0",
-    "es-toolkit": "^1.53.2",
-    "@walletconnect/socket-transport": {
-      "ws": "7.5.14"
-    },
-    "@creit.tech/stellar-wallets-kit": {
-      "@stellar/stellar-sdk": "17.3.0"
-    },
-    "shell-quote": "^1.11.0",
-    "@solana/web3.js": {
-      "jayson": "5.1.0"
-    },
-    "@reown/appkit": {
-      "semver": "7.8.6"
-    },
-    "@stellar/freighter-api": {
-      "semver": "7.8.6"
-    }
+    "dev": "npm run dev --prefix apps/web",
+    "dev:all": "npm run dev:all --prefix apps/web",
+    "docs": "npm run docs --prefix apps/web",
+    "lint": "npm run lint --prefix apps/web",
+    "test": "npm run test --prefix apps/web",
+    "build": "npm run build --prefix apps/web",
+    "preview": "npm run preview --prefix apps/web",
+    "smoke": "npm run smoke --prefix apps/web",
+    "smoke:only": "npm run smoke:only --prefix apps/web --",
+    "check": "npm run check --prefix apps/web",
+    "roadmap": "npm run roadmap --prefix apps/web",
+    "sitemap": "npm run sitemap --prefix apps/web",
+    "prerender": "npm run prerender --prefix apps/web",
+    "mcp:build": "npm run build --prefix apps/api",
+    "mcp:http": "npm run build --prefix apps/api && npm run start:http --prefix apps/api"
   }
 }

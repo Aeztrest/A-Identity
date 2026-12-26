@@ -100,22 +100,22 @@ is enough. They are two different accounts with two different keys.
   The steps are in the [runbooks](/chains/stellar-runbooks).
 - On testnet one account, `GDZXSO4AOKPSHMQZMBNEEBQNYOIF7TWDPD7K2U5VAPKFN3QIAIELTAN6`, is
   still both the fee payer and a vault operator. That is test money and is reported as a
-  warning by `mcp/scripts/stellar-key-roles.mjs`.
+  warning by `apps/api/scripts/stellar-key-roles.mjs`.
 
 ### What the backend signs with the operator key
 
 `STELLAR_PUBNET_SIGNER_SECRET` is the general signer of the Stellar mainnet entry in our
-chain registry (`signerEnvVar` in `mcp/src/chains/registry.ts`, loaded by `stellarKeypair`
-in `mcp/src/chains/stellar/client.ts`). Whenever it is unset, a Stellar mainnet vault write
+chain registry (`signerEnvVar` in `apps/api/src/chains/registry.ts`, loaded by `stellarKeypair`
+in `apps/api/src/chains/stellar/client.ts`). Whenever it is unset, a Stellar mainnet vault write
 the backend is asked for comes back as the exact call it would make, with nothing
 submitted. While it is set, those writes are signed and submitted by the operator account,
 which is also their source account and pays their network fee. The passkey path is not the
-only caller: the agent platform's own vault code (`mcp/src/platform/vault.ts`) uses the same
+only caller: the agent platform's own vault code (`apps/api/src/platform/vault.ts`) uses the same
 signer, to deploy a vault for a platform agent with the account the caller names (or the
 caller's own wallet) as owner and this account as operator, and to call `pay()` on such a
 vault. It refuses to deploy a vault whose owner would be this account. This page does not
 list that path's limits. On the passkey
-path (`mcp/src/http/stellar-passkey-routes.ts`) the signer does three things:
+path (`apps/api/src/http/stellar-passkey-routes.ts`) the signer does three things:
 
 1. **The deploy of a new passkey vault.** The operator account is the source and fee payer
    of the deploy. It is written into the new vault as its operator, never as its owner: the
@@ -143,7 +143,7 @@ What the operator key cannot do:
 - **It does not sign or pay for x402 settlements.** Those are broadcast by the fee payer
   account, as long as `X402_STELLAR_PUBNET_FEE_PAYER` is set. If that setting were ever
   removed, the code would fall back to the operator key (`stellarFeePayer` in
-  `mcp/src/chains/stellar/client.ts`), so the two settings should be kept together.
+  `apps/api/src/chains/stellar/client.ts`), so the two settings should be kept together.
 - **It does not pay the fee of a passkey-signed transaction.** The relayer does (next
   section).
 
@@ -158,7 +158,7 @@ change those limits at any time; while they stand, the most the operator key can
 of that vault is 0.01 USDC per day, and only to a payee its owner allowlisted. The agent
 steps of that journey, in both of its mainnet runs (2026-12-24 and 2026-12-25), were signed
 with the operator key by
-`mcp/scripts/stellar-journey.mjs`, run by hand on the founder's machine and not by the
+`apps/api/scripts/stellar-journey.mjs`, run by hand on the founder's machine and not by the
 backend. The script reads the agent key from the environment variable
 `STELLAR_JOURNEY_PUBNET_AGENT_SECRET` and never holds an owner key. The public agent-pay
 endpoint refuses this vault, because its owner is an ordinary account. The machine-written

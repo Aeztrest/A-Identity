@@ -12,6 +12,8 @@ dist-ssr
 *.local
 
 # Runtime platform state (agent/wallet metadata, instructions) - never commit
+apps/api/data/
+# The same folder before the backend moved, still on disk in older checkouts
 mcp/data/
 
 # Scratchpad / recordings
@@ -84,7 +86,7 @@ A-Identity_Robinhood_Full_Runbook.md
 # non-reproducibility policy (written in soroban/.gitignore) reached nobody who cloned.
 #
 # It also made `git rm --cached .gitignore` a quiet operation on the file that keeps
-# .env, .env.* and mcp/data/ out of a public repo, while claiming an intent the repository
+# .env, .env.* and apps/api/data/ out of a public repo, while claiming an intent the repository
 # contradicts: this file is public on origin/main, names and all.
 #
 # Do not add it back. If you ever need to ignore one specific ignore file, anchor it with a

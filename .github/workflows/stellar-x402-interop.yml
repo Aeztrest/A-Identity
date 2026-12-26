@@ -69,4 +69,4 @@ jobs:
           X402_STOCK_PACKAGES_DIR: ${{ runner.temp }}/x402-stock
           X402_STOCK_BUYER_SECRET: ${{ secrets.STELLAR_X402_INTEROP_BUYER_SECRET }}
           X402_STOCK_URL: ${{ inputs.url || 'https://a-identity-backend.onrender.com/api/x402/stellar/tools/verify_agent' }}
-        run: node mcp/scripts/x402-stellar-stock-client.mjs
+        run: node apps/api/scripts/x402-stellar-stock-client.mjs

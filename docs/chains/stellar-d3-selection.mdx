@@ -24,7 +24,7 @@ dated **2026-10-01** and it records one decision: which smart-account contract m
   the new code so far is a software-key rehearsal on testnet from that day
   (`testnet-passkey-rehearsal-v080-2026-12-24.json` in `soroban/releases`), which is not
   evidence of a device passkey. The source for every id here is the chain registry,
-  [`mcp/src/chains/registry.ts`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/src/chains/registry.ts),
+  [`apps/api/src/chains/registry.ts`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/src/chains/registry.ts),
   which records how each was read back from the ledger.
 </Note>
 
@@ -152,7 +152,7 @@ of this page.
 and the digest a signer commits to are the ones this record selected. From 0.11.0 the kit
 names an authorization digest scheme for each account build and refuses to sign for a
 build it cannot name. Its own table knows the pubnet deployment `1b5f4534...785a`; our
-testnet build of tag `v0.7.2` is named in `src/lib/stellar/passkey.ts`, under the scheme
+testnet build of tag `v0.7.2` is named in `apps/web/src/lib/stellar/passkey.ts`, under the scheme
 0.8.0 signed with. The SDK risk above stands as written. A device passkey has not signed
 through 0.11.0 on our deployment yet: until one has, the rehearsals on record are the ones
 0.8.0 ran.

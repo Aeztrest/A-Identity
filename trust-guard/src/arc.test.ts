@@ -39,7 +39,7 @@ import { ARC_VAULT_ABI } from './arc-mainnet.generated.js'
  * Circle Gateway, and both signers as spies. No network. The signing is real: Circle's own
  * BatchEvmScheme runs against the spy, so what is asserted is what would be sent.
  *
- * The fake route answers in the exact shapes mcp/src/verify-then-pay/core.ts answers in.
+ * The fake route answers in the exact shapes apps/api/src/verify-then-pay/core.ts answers in.
  */
 
 const GWEI = 1_000_000_000n

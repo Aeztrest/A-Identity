@@ -1,5 +1,5 @@
-// GENERATED from mcp/src/chains/registry.ts and mcp/src/contracts/AgentSpendPolicy.ts.
-// Never hand-edit: run cd mcp && npm run gen:chains. mcp/src/chains/trust-guard-sync.test.ts
+// GENERATED from apps/api/src/chains/registry.ts and apps/api/src/contracts/AgentSpendPolicy.ts.
+// Never hand-edit: run cd apps/api && npm run gen:chains. apps/api/src/chains/trust-guard-sync.test.ts
 // fails the build if this file differs from the registry.
 
 /** Arc Mainnet as the A-Identity chain registry declares it. USDC is 6 decimals as an ERC-20

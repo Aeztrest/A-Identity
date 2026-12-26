@@ -123,10 +123,10 @@ returns a band and flags, no verdict and no reasons, and is rate limited.
       that wallet. The CLI asks you to accept Circle's terms on first run; in a script or an
       agent's shell it stops there until you set `CIRCLE_ACCEPT_TERMS=1`, which accepts them.
     - **Our reference buyer**, the buyer script we run ourselves:
-      [`mcp/scripts/x402-gateway-buyer.mjs`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/scripts/x402-gateway-buyer.mjs)
+      [`apps/api/scripts/x402-gateway-buyer.mjs`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/scripts/x402-gateway-buyer.mjs)
       reads the 402, re-proves the signing domain against Gateway's own `/v1/x402/supported`,
       signs with the SDK's `BatchEvmScheme` and pays;
-      [`mcp/scripts/gateway-deposit.mjs`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/scripts/gateway-deposit.mjs)
+      [`apps/api/scripts/gateway-deposit.mjs`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/scripts/gateway-deposit.mjs)
       is the deposit. Both print the exact calls and exit when no key is set.
   </Step>
 </Steps>
@@ -235,8 +235,8 @@ returns a band and flags, no verdict and no reasons, and is rate limited.
     ```
 
     ```bash Reference script
-    git clone https://github.com/getA-Identity/A-Identity && cd A-Identity/mcp && npm install && npm run build
-    # X402_GATEWAY_BUYER_KEY=0x... in mcp/.env
+    git clone https://github.com/getA-Identity/A-Identity && cd A-Identity/apps/api && npm install && npm run build
+    # X402_GATEWAY_BUYER_KEY=0x... in apps/api/.env
     node --env-file=.env scripts/gateway-deposit.mjs --chain arc-mainnet --amount 1 --key-env X402_GATEWAY_BUYER_KEY
     node --env-file=.env scripts/x402-gateway-buyer.mjs \
       --url https://a-identity.xyz/api/x402/gateway/tools/risk_check \
@@ -447,7 +447,7 @@ owner on 2026-11-11, and the contract has no owner transfer, so the founder empt
 (withdraw tx `0xaa4714de40e7b0f47736b13df013e770fa52e569f3b5fc3568559194282913d1`). Do not fund it.
 
 **Five things the contract does that an owner should know.** Each is pinned by a test in
-`mcp/test-sol/AgentSpendPolicy.olx.t.sol`. The vault page says them where you act on them, but a call
+`apps/api/test-sol/AgentSpendPolicy.olx.t.sol`. The vault page says them where you act on them, but a call
 from an explorer or a script reaches the contract with none of the page's checks.
 
 - **The daily cap is a calendar day, so up to twice it can go around 00:00 UTC.** The day resets at

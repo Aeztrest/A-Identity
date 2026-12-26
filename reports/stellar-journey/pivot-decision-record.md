@@ -26,7 +26,7 @@ The product is narrowed to one thing a visitor can do first, and one journey beh
 | --- | --- | --- |
 | 2026-12-15 | The home page's first screen speaks to anyone who owns an agent: one outcome line replaces the chain list. | [8d64c26a](https://github.com/getA-Identity/A-Identity/commit/8d64c26a) |
 | 2026-12-20 | `/check` is the front door to the checks and sits in the top menu, the mobile menu and the footer. Addresses people type by hand (`/pricing`, `/company`, `/terms`, `/privacy`) lead somewhere. | [c73a95d7](https://github.com/getA-Identity/A-Identity/commit/c73a95d7), https://a-identity.xyz/check |
-| 2026-12-20 and 2026-12-23 | The menus were cut: Explorer and Check are the two direct links, the CLI entry left the Developers menu, and Network stats left the footer. | [src/lib/brand.ts](https://github.com/getA-Identity/A-Identity/blob/main/src/lib/brand.ts) |
+| 2026-12-20 and 2026-12-23 | The menus were cut: Explorer and Check are the two direct links, the CLI entry left the Developers menu, and Network stats left the footer. | [src/lib/brand.ts](https://github.com/getA-Identity/A-Identity/blob/main/apps/web/src/lib/brand.ts) |
 
 ## What was removed
 

@@ -3,7 +3,7 @@ title: "MCP Server"
 description: "The A-Identity MCP server, tool by tool: identity and reputation reads, the marketplace lifecycle, and policy guardrails."
 ---
 
-The server lives in the `mcp` package. It speaks MCP over Streamable HTTP, where it
+The server lives in `apps/api`. It speaks MCP over Streamable HTTP, where it
 exposes **23 tools**, and over stdio, where a bare server has only the nine read-only ones
 that are always registered, because the rest need hooks the HTTP entry injects. Read tools
 are open and need no session; the tools that write or read an owner's records
@@ -34,7 +34,7 @@ so it can't list every token ever minted). See [Build on Arc](/chains/arc).
 ## Run It
 
 ```bash
-cd mcp && npm install && npm run build
+cd apps/api && npm install && npm run build
 npm run start         # stdio
 npm run start:http    # HTTP, POST /mcp and GET /health
 npm run smoke         # exercise every tool over stdio
@@ -171,7 +171,7 @@ curl -s -X POST https://a-identity.xyz/mcp \
 ```
 
 ```bash Self-hosted (stdio)
-claude mcp add a-identity -- node ./mcp/dist/index.js
+claude mcp add a-identity -- node ./apps/api/dist/index.js
 ```
 
 <Card title="Reads are on-chain" icon="link" href="/protocols/erc-8004">

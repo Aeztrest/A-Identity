@@ -56,17 +56,26 @@ paths = [
   # outside a *.test.ts file. Balance is deliberately NOT the test here: a key published in
   # a manual is unsafe whatever its balance.
   '''mcp/src/x402\.test\.ts''',
+  '''apps/api/src/x402\.test\.ts''',
   '''mcp/src/payments/x402\.test\.ts''',
+  '''apps/api/src/payments/x402\.test\.ts''',
   '''mcp/src/x402-3009/engine\.test\.ts''',
+  '''apps/api/src/x402-3009/engine\.test\.ts''',
   '''mcp/src/x402-3009/facilitator\.test\.ts''',
+  '''apps/api/src/x402-3009/facilitator\.test\.ts''',
   '''mcp/src/chains/evm/adapter\.test\.ts''',
+  '''apps/api/src/chains/evm/adapter\.test\.ts''',
   '''mcp/src/celo-x402\.test\.ts''',
+  '''apps/api/src/celo-x402\.test\.ts''',
   '''mcp/src/payments/celo-x402\.test\.ts''',
+  '''apps/api/src/payments/celo-x402\.test\.ts''',
   # Same two Hardhat defaults (#1 and #5), added 2026-08-30 and 2026-09-02 as the signing
   # fixtures for the PAYMENT-RESPONSE receipt test and the claim re-read tests. Verified
   # against Hardhat's manual before allowlisting; still assertions, never configuration.
   '''mcp/src/x402-3009/rail\.test\.ts''',
+  '''apps/api/src/x402-3009/rail\.test\.ts''',
   '''mcp/src/platform/claim\.test\.ts''',
+  '''apps/api/src/platform/claim\.test\.ts''',
   # ARC-56 application specs describe the contract's storage schema, and every storage slot
   # carries a `"key"` field holding the base64 of its NAME ("ZGFpbHlfY2Fw" is "daily_cap").
   # The generic-api-key rule reads the word "key" plus a base64 blob as a credential. It is

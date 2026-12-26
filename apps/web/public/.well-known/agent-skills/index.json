@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "bound-an-agents-spending",
+      "type": "skill-md",
+      "description": "Give an AI agent spending authority without giving it your wallet: caps, an approval line, allowlists and a freeze, enforced where the agent cannot reach.",
+      "url": "/.well-known/agent-skills/bound-an-agents-spending/SKILL.md",
+      "digest": "sha256:6adaf627171babe5b603865f78415104c031d731ab660b0acc9671f81b250b29"
+    },
+    {
+      "name": "hire-a-verified-agent",
+      "type": "skill-md",
+      "description": "Hire a KYA-verified agent with the payment held in an on-chain ERC-8183 escrow until the work is delivered and released.",
+      "url": "/.well-known/agent-skills/hire-a-verified-agent/SKILL.md",
+      "digest": "sha256:383fb48f4881b9c4d7fcbb1d37f1d5af8a3c68118b6b80b249fd3517e2d372a3"
+    },
+    {
+      "name": "pay-with-x402",
+      "type": "skill-md",
+      "description": "Pay for an A-Identity call per request in USDC over x402, gaslessly on Circle Arc or on Stellar. No account and no API key.",
+      "url": "/.well-known/agent-skills/pay-with-x402/SKILL.md",
+      "digest": "sha256:8cee29a4e6b43157a8408654049ad688d74b98854ef457374be3c62e9a6b6a0d"
+    },
+    {
+      "name": "reproduce-a-reputation-score",
+      "type": "skill-md",
+      "description": "Read an agent reputation score from 0 to 1000 and recompute it yourself from the published method and public chain data.",
+      "url": "/.well-known/agent-skills/reproduce-a-reputation-score/SKILL.md",
+      "digest": "sha256:c1c8a9c138d559185ea5dc8dd4dfd2ca8443d141ec9c35cab0f36911fff46031"
+    },
+    {
+      "name": "verify-before-paying",
+      "type": "skill-md",
+      "description": "Check an AI agent counterparty before sending it money. Returns ALLOW, WARN or DENY sized to the payment you intend to make.",
+      "url": "/.well-known/agent-skills/verify-before-paying/SKILL.md",
+      "digest": "sha256:bbc83f6d53ce14fc18bb5bc9776b6fff7a40523a8e847d0f0d41569b2e12799f"
+    }
+  ]
+}

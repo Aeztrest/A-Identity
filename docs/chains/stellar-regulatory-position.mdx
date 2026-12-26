@@ -27,7 +27,7 @@ are not audited by a third party.
 | --- | --- |
 | The vault is a contract that its owner controls. Only the owner can withdraw, change the limits, freeze, unfreeze and replace the agent's key. | The owner-only functions in [`lib.rs`](https://github.com/getA-Identity/A-Identity/blob/main/soroban/contracts/agent-spend-policy/src/lib.rs): each one begins by requiring the owner's authorization. |
 | The owner is permanent. There is no owner transfer and no upgrade function, so neither we nor anyone else can take a vault over or change its code. | The same file has no such function. The consequence for a lost key is on the [passkey recovery page](/chains/stellar-passkey-recovery). |
-| Owner keys are held by the user. Our server prepares an owner transaction and the owner's own wallet or passkey signs it. | [`stellar-vault-routes.ts`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/src/http/stellar-vault-routes.ts): a "prepare" step and a "submit" step, with the signature made in the user's wallet in between. |
+| Owner keys are held by the user. Our server prepares an owner transaction and the owner's own wallet or passkey signs it. | [`stellar-vault-routes.ts`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/src/http/stellar-vault-routes.ts): a "prepare" step and a "submit" step, with the signature made in the user's wallet in between. |
 | The owner can act without us. Freeze, unfreeze and withdraw work from the command line or Stellar Lab with our website and backend switched off. | The [runbooks](/chains/stellar-runbooks). |
 | The owner and the agent's key can never be the same address. | The constructor and `set_operator` refuse it (`OwnerIsOperator`). |
 
@@ -61,7 +61,7 @@ that pays network fees. Their keys and thresholds are in the
   network moves it in one step. In our own payment route the server refuses any signed
   transfer whose destination is not the published receiving account, and counts a sale only
   after the transfer is read back from the ledger
-  ([`settle.ts`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/src/x402-stellar/settle.ts)).
+  ([`settle.ts`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/src/x402-stellar/settle.ts)).
   There is no pooled account and no balance kept with us on a buyer's behalf.
 - **We pay the network fee for the buyer.** Our fee-payer account submits the transaction
   and pays a fraction of a cent in XLM. That account holds XLM only and has no authority
@@ -107,7 +107,7 @@ users.
 - **`risk_check` and `reputation_score` are deterministic.** The same inputs give the same
   answer, and no language model takes part in the verdict. The rules are in the public
   source
-  ([`risk.ts`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/src/asp/risk.ts)).
+  ([`risk.ts`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/src/asp/risk.ts)).
 - **A verdict is information, not a guarantee.** ALLOW, WARN and DENY describe what public
   records show about an address at the moment of the check. WARN means unknown, not clean.
   A check does not move or block money by itself; the buyer's own software decides what to

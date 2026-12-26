@@ -43,7 +43,7 @@ backend. SDK: [`@circle-fin/bridge-kit`](https://developers.circle.com/cctp).
 ## Stellar
 
 Stellar is on this rail too, and it is the one destination that needs its own paragraph.
-Circle's Bridge Kit has no Stellar adapter, so [`mcp/src/cctp-stellar.ts`](https://github.com/getA-Identity/A-Identity/blob/main/mcp/src/cctp-stellar.ts)
+Circle's Bridge Kit has no Stellar adapter, so [`apps/api/src/cctp-stellar.ts`](https://github.com/getA-Identity/A-Identity/blob/main/apps/api/src/cctp-stellar.ts)
 drives the protocol directly: burn, Iris attestation, mint, in both directions.
 
 - **A Stellar recipient must go through Circle's `CctpForwarder`.** The CCTP message format
@@ -67,7 +67,7 @@ More on the chain itself: [Build on Stellar](/chains/stellar).
 | Model | Unified balance + Forwarding Service | Burn-and-mint |
 | Destination gas | None (minted gaslessly) | Standard mint on destination |
 | Best for | Chain-abstracted spending | Canonical native-USDC liquidity |
-| In A-Identity | `mcp/src/circle/gateway.ts` | `mcp/src/circle/cctp.ts` |
+| In A-Identity | `apps/api/src/circle/gateway.ts` | `apps/api/src/circle/cctp.ts` |
 
 <Warning>
 Leaving Arc, the bridged amount must exceed the CCTPv2 max fee: tiny testnet

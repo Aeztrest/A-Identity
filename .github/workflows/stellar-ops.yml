@@ -49,7 +49,7 @@ name: Stellar ops
 #   5. Keys and balances run out on dates nobody is watching. The calendar step prints one
 #      table: agent key expiries where a vault carries one, fee payer XLM, vault USDC and
 #      the rent dates from note 1, and goes red on the thresholds in
-#      mcp/scripts/stellar-ops-lib.mjs (THRESHOLDS, the one place they live).
+#      apps/api/scripts/stellar-ops-lib.mjs (THRESHOLDS, the one place they live).
 #
 # Events are not here: set_frozen, withdraw, set_policy, large payments and a low fee payer
 # are checked every 30 minutes by stellar-alerts.yml, because RPC keeps events for about a
@@ -80,21 +80,21 @@ jobs:
         with:
           node-version: 22
 
-      # `npm install`, the same as ci.yml, not `npm ci`. mcp/package-lock.json is missing
+      # `npm install`, the same as ci.yml, not `npm ci`. apps/api/package-lock.json is missing
       # utf-8-validate on Linux, so `npm ci` exits EUSAGE before anything runs; the first
       # dispatch of this job (2026-09-16) died there, which means no scheduled run had ever
       # checked a vault. Regenerating the lock is a dependency change of its own and is not
       # smuggled in through a monitor.
       - name: Install backend deps
-        run: npm install --prefix mcp
+        run: npm install --prefix apps/api
 
-      # The scripts import from mcp/dist, the same compiled output the server runs, rather
+      # The scripts import from apps/api/dist, the same compiled output the server runs, rather
       # than from src. One build, one set of chain descriptors, and no second copy of the
       # registry to disagree with itself. A failure here stops the job: the checks below
       # cannot say anything without it, and running them anyway would report a missing
       # module as a Stellar problem.
       - name: Build
-        run: npm run build --prefix mcp
+        run: npm run build --prefix apps/api
 
       # Red is the POINT of this step, not a failure of it. See note 1 in the header: there
       # is no earlier action available, so the failure mail IS the notification.
@@ -103,7 +103,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node mcp/scripts/stellar-vault-archival.mjs --warn-days 45 2>&1 | tee /tmp/archival.txt
+          node apps/api/scripts/stellar-vault-archival.mjs --warn-days 45 2>&1 | tee /tmp/archival.txt
           code=${PIPESTATUS[0]}
           set -e
           {
@@ -122,7 +122,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node mcp/scripts/stellar-key-roles.mjs 2>&1 | tee /tmp/roles.txt
+          node apps/api/scripts/stellar-key-roles.mjs 2>&1 | tee /tmp/roles.txt
           code=${PIPESTATUS[0]}
           set -e
           {
@@ -142,7 +142,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node mcp/scripts/stellar-vault-allowlist.mjs --check 2>&1 | tee /tmp/allowlist.txt
+          node apps/api/scripts/stellar-vault-allowlist.mjs --check 2>&1 | tee /tmp/allowlist.txt
           code=${PIPESTATUS[0]}
           set -e
           {
@@ -155,16 +155,16 @@ jobs:
           exit "$code"
 
       # Red means a vault reads balance 0 (see note 4). Refill with
-      # mcp/scripts/stellar-vault-fund.mjs, or change every copy that says it holds USDC.
+      # apps/api/scripts/stellar-vault-fund.mjs, or change every copy that says it holds USDC.
       - name: Vault balance
         id: balance
         continue-on-error: true
         run: |
           set +e
           {
-            node mcp/scripts/stellar-vault-fund.mjs --chain stellar --vault CB5LYXFKKTKDDSCM6JO6C4GNRQUFBGSLYDET6Q56JNFJQSMBKH6KWSYP --check
+            node apps/api/scripts/stellar-vault-fund.mjs --chain stellar --vault CB5LYXFKKTKDDSCM6JO6C4GNRQUFBGSLYDET6Q56JNFJQSMBKH6KWSYP --check
             p=$?
-            node mcp/scripts/stellar-vault-fund.mjs --chain stellar-testnet --vault CAIL6ECRAB5FUURQ54R7OTZPXRRCDO2S353YT6N6UZUWIBDG2ZOEB4UI --check
+            node apps/api/scripts/stellar-vault-fund.mjs --chain stellar-testnet --vault CAIL6ECRAB5FUURQ54R7OTZPXRRCDO2S353YT6N6UZUWIBDG2ZOEB4UI --check
             t=$?
             exit $(( p | t ))
           } 2>&1 | tee /tmp/balance.txt
@@ -187,7 +187,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node mcp/scripts/stellar-key-calendar.mjs 2>&1 | tee /tmp/calendar.txt
+          node apps/api/scripts/stellar-key-calendar.mjs 2>&1 | tee /tmp/calendar.txt
           code=${PIPESTATUS[0]}
           set -e
           {
@@ -212,10 +212,10 @@ jobs:
           # throw. `|| true` alone would still be correct, but it would paste a fifteen-line
           # MODULE_NOT_FOUND stack into the job summary every week for a script that simply
           # has not landed yet, which trains people to skip the summary.
-          if [ -f mcp/scripts/stellar-8004-check.mjs ]; then
-            node mcp/scripts/stellar-8004-check.mjs 2>&1 | tee /tmp/erc8004.txt || true
+          if [ -f apps/api/scripts/stellar-8004-check.mjs ]; then
+            node apps/api/scripts/stellar-8004-check.mjs 2>&1 | tee /tmp/erc8004.txt || true
           else
-            echo "mcp/scripts/stellar-8004-check.mjs is not in the tree yet, so nothing was checked." | tee /tmp/erc8004.txt
+            echo "apps/api/scripts/stellar-8004-check.mjs is not in the tree yet, so nothing was checked." | tee /tmp/erc8004.txt
           fi
           {
             echo "## ERC-8004 on Stellar (report only, never gates this job)"

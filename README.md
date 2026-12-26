@@ -1,7 +1,7 @@
 # A-Identity
 
 [![CI](https://github.com/getA-Identity/A-Identity/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/getA-Identity/A-Identity/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-2949%20unit%20%2B%20E2E-brightgreen)](mcp/README.md#develop)
+[![Tests](https://img.shields.io/badge/tests-2949%20unit%20%2B%20E2E-brightgreen)](apps/api/README.md#develop)
 [![npm: trust-guard](https://img.shields.io/npm/v/%40a-identity%2Ftrust-guard?label=trust-guard)](https://www.npmjs.com/package/@a-identity/trust-guard)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/getA-Identity/A-Identity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
@@ -57,7 +57,7 @@ per-request payments.
   buyer wallet in July 2026, so not revenue
   ([one of them on OKLink](https://www.oklink.com/x-layer/evm/tx/0x36977927f1449ea84df341df6fd6c94288f70fd9f4e6c1b57bbe7ba7fa8557c1)).
   Every hash is at [/proof](https://a-identity-asp.onrender.com/proof) and in
-  [`mcp/src/asp/settlements.ts`](mcp/src/asp/settlements.ts).
+  [`apps/api/src/asp/settlements.ts`](apps/api/src/asp/settlements.ts).
 
 **What can be checked on-chain:**
 
@@ -220,7 +220,7 @@ approval.
 ## Live contracts, chain by chain
 
 The backend reads **real deployed contracts**, no mocks. Every address below is the
-one in the chain registry (`mcp/src/chains/registry.ts`), in registry order, and
+one in the chain registry (`apps/api/src/chains/registry.ts`), in registry order, and
 nothing is listed that a live `eth_getCode` plus a real read did not confirm. A missing
 address is not always missing on-chain: Arc Mainnet and several other mainnets carry
 the ERC-8004 ValidationRegistry proxy, which we have not wired, so it is not listed.
@@ -389,11 +389,11 @@ Skill files used:
 
 - [`skills/soroban/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/9abdab805d62/skills/soroban/SKILL.md) (the `AgentSpendPolicy` contract in `soroban/contracts/agent-spend-policy`: storage choices, the single `require_auth` line, typed errors, instance TTL)
 - [`skills/smart-contracts/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/smart-contracts/SKILL.md) (the audit and negative-control discipline in `soroban/audit`, where each guard is deleted in turn and the suite is required to go red)
-- [`skills/dapp/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/dapp/SKILL.md) (Stellar Wallets Kit sign-in in `src/lib/stellar/kit.ts`, and the passkey smart account flow behind the vault above)
-- [`skills/agentic-payments/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/agentic-payments/SKILL.md) (the Soroban x402 rail in `mcp/src/x402-stellar`, where the buyer signs an authorization entry and pays no network fee)
-- [`skills/data/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/data/SKILL.md) (the RPC and Horizon reads in `mcp/src/chains/stellar`, including read failover and turning a ledger TTL into a date)
+- [`skills/dapp/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/dapp/SKILL.md) (Stellar Wallets Kit sign-in in `apps/web/src/lib/stellar/kit.ts`, and the passkey smart account flow behind the vault above)
+- [`skills/agentic-payments/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/agentic-payments/SKILL.md) (the Soroban x402 rail in `apps/api/src/x402-stellar`, where the buyer signs an authorization entry and pays no network fee)
+- [`skills/data/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/data/SKILL.md) (the RPC and Horizon reads in `apps/api/src/chains/stellar`, including read failover and turning a ledger TTL into a date)
 - [`skills/assets/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/assets/SKILL.md) (SAC derivation on both networks and the trustline handling every classic payee needs)
-- [`skills/cross-chain/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/cross-chain/SKILL.md) (CCTP between Stellar and EVM in `mcp/src/cctp-stellar.ts`: domain 27 and the `CctpForwarder` a Stellar recipient requires)
+- [`skills/cross-chain/SKILL.md`](https://github.com/stellar/stellar-dev-skill/blob/main/skills/cross-chain/SKILL.md) (CCTP between Stellar and EVM in `apps/api/src/cctp-stellar.ts`: domain 27 and the `CctpForwarder` a Stellar recipient requires)
 
 Not used, and why:
 
@@ -424,7 +424,7 @@ trail, including the Stellar funding hop behind the wallets, is on
 
 Machine-readable: the chain registry is served live at
 [`GET /api/chains`](https://a-identity-backend.onrender.com/api/chains) and the same table ships
-in [.well-known/ai-agent-manifest.json](public/.well-known/ai-agent-manifest.json).
+in [.well-known/ai-agent-manifest.json](apps/web/public/.well-known/ai-agent-manifest.json).
 
 `GET /api/arc/contracts` reads them live (registry name `AgentIdentity`, symbol
 `AGENT`, USDC 6 decimals). `GET /api/arc` reads the latest block over JSON-RPC.
@@ -476,7 +476,7 @@ Every claim here is a transaction you can open on [the Arc testnet explorer](htt
 ### On-chain policy vault - programmable money that enforces itself
 
 An agent's spend policy can be deployed **as its own smart contract on Arc**:
-`AgentSpendPolicy` ([`mcp/contracts/AgentSpendPolicy.sol`](mcp/contracts/AgentSpendPolicy.sol)). Once an agent is given a
+`AgentSpendPolicy` ([`apps/api/contracts/AgentSpendPolicy.sol`](apps/api/contracts/AgentSpendPolicy.sol)). Once an agent is given a
 vault, its USDC payments settle **through the contract**, which enforces the policy
 on-chain - a per-UTC-day cap, an auto-approve ceiling, a payee allowlist, and a freeze
 switch. A payment that breaks a rule **reverts on Arc** with a typed error (verifiable
@@ -484,7 +484,7 @@ on the Arc explorer), not just a server "no"; the human owner can override, adju
 or withdraw. The server policy engine stays as the fast pre-check and fallback, so agents
 without a vault behave exactly as before.
 
-Try it: `cd mcp && node --env-file=.env scripts/test-vault.mjs` (needs a funded
+Try it: `cd apps/api && node --env-file=.env scripts/test-vault.mjs` (needs a funded
 `ARC_SIGNER_KEY`) deploys a vault and plays pay / over-limit-revert / freeze / cap out on
 real Arc testnet - or use the **Permissions → On-chain policy vault** panel in the app.
 
@@ -501,7 +501,7 @@ credential-gated: on a chain without a `Memo` precompile it degrades to a plain 
 through the policy vault carries no memo (a contract can't call the precompile). The Settlements
 screen shows the reason and links to the memo on the Arc explorer.
 
-Try it: `cd mcp && node --env-file=.env scripts/test-memo.mjs` settles $0.01 through the `Memo`
+Try it: `cd apps/api && node --env-file=.env scripts/test-memo.mjs` settles $0.01 through the `Memo`
 precompile on real Arc testnet, then reads the emitted event back by its `memoId` to prove the
 reason is provably on-chain. Read it live: `GET /api/arc/memos?memoId=<0x…>` (or `?sender=<0x…>`).
 
@@ -512,11 +512,11 @@ through the predeployed `Multicall3From` precompile (`0x522f…`): `aggregate3(.
 transfer via `CallFrom`, so the wallet stays `msg.sender` for every subcall (one on-chain
 `Transfer` per payment, `from` = the wallet). This is Arc-native batching for high-frequency
 agent payments. `allowFailure=false`, so the batch is atomic.
-→ [`mcp/src/chains/evm/adapter.ts`](mcp/src/chains/evm/adapter.ts) (`payUsdcBatch`) · `POST /api/arc/batch-demo` · the
+→ [`apps/api/src/chains/evm/adapter.ts`](apps/api/src/chains/evm/adapter.ts) (`payUsdcBatch`) · `POST /api/arc/batch-demo` · the
 Settlements "Batched settlement (Multicall3From)" panel. On a chain without the precompile it
 degrades to a sequential loop; prepared without a signer.
 
-Try it: `cd mcp && node --env-file=.env scripts/test-batch.mjs` settles three USDC transfers in
+Try it: `cd apps/api && node --env-file=.env scripts/test-batch.mjs` settles three USDC transfers in
 one tx and verifies the three `Transfer` events, each with `from` set to your wallet.
 
 ### Dispute-safe agent commerce - ERC-8183 escrow refunds
@@ -529,28 +529,28 @@ transaction** (`reject` → `Refunded`) - buyer protection, on-chain. A second s
 refund). This is the ERC-8183 AgenticCommerce reference implementation's own refund path - no
 blind prepay, trust-minimized agent-to-agent commerce.
 
-- **Backend:** [`mcp/src/chains/evm/adapter.ts`](mcp/src/chains/evm/adapter.ts) (`runEscrowDemo({ outcome })`, `rejectJob`,
+- **Backend:** [`apps/api/src/chains/evm/adapter.ts`](apps/api/src/chains/evm/adapter.ts) (`runEscrowDemo({ outcome })`, `rejectJob`,
   `claimJobRefund`, `readJob`) · `POST /api/arc/job-demo {outcome}`, `POST /api/arc/job/dispute`,
   `POST /api/arc/job/claim-refund`, `GET /api/arc/job?jobId=`.
 - **Frontend:** the Settlements → "Agent-to-agent escrow" panel has a **Dispute & refund** button
   that runs the full reject lifecycle and shows the client being refunded.
 
-Try it: `cd mcp && node --env-file=.env scripts/test-refund.mjs` runs the full dispute lifecycle
+Try it: `cd apps/api && node --env-file=.env scripts/test-refund.mjs` runs the full dispute lifecycle
 (create → fund → submit → reject) on real Arc testnet and proves the client is refunded on-chain.
 
 ### An agent pays an agent for trust - Trust Oracle over x402
 
 The same **trust checks** we list on **Circle's Agent Marketplace** (manifest
-in `mcp/marketplace/`, served live at
+in `apps/api/marketplace/`, served live at
 [`/.well-known/agent.json`](https://a-identity-asp.onrender.com/.well-known/agent.json)) are
 **dogfooded by our own agents**: before it pays a counterparty, a buyer agent **buys a `risk_check`
 over x402** - a gasless Arc-testnet nanopayment via Circle Gateway - and acts on the returned
 **ALLOW / WARN / DENY** verdict. A live "agent pays an agent for trust" loop, on real Arc.
 
-- **Backend:** [`mcp/src/arc/trust-oracle.ts`](mcp/src/arc/trust-oracle.ts) (`runTrustOracleDogfood`) · `POST /api/arc/trust-oracle-demo`.
+- **Backend:** [`apps/api/src/arc/trust-oracle.ts`](apps/api/src/arc/trust-oracle.ts) (`runTrustOracleDogfood`) · `POST /api/arc/trust-oracle-demo`.
 - **Frontend:** the Settlements → "Trust Oracle" panel: enter a counterparty, pay $0.005, get the verdict.
 
-Try it: `cd mcp && node --env-file=.env scripts/test-dogfood.mjs` - a buyer agent pays $0.005 over
+Try it: `cd apps/api && node --env-file=.env scripts/test-dogfood.mjs` - a buyer agent pays $0.005 over
 x402 on real Arc testnet and gets the verdict on the counterparty before it can transact.
 
 ### Know Your Agent (KYA) - a real check, not a stamp
@@ -570,7 +570,7 @@ signer) is authorized by the human `owner`, scoped by the spend cap and payee al
 bounds; when the key **expires**, its on-chain `pay` reverts (`SessionKeyExpired`) until the owner
 extends, re-grants, or revokes it (`ownerPay` overrides are never time-bound). This is the purest
 expression of *bounded authority - no human in the loop, but it can't run amok* - enforced by the
-contract ([`mcp/contracts/AgentSpendPolicy.sol`](mcp/contracts/AgentSpendPolicy.sol) `sessionKeyExpiry` / `setSessionKeyExpiry`), not a
+contract ([`apps/api/contracts/AgentSpendPolicy.sol`](apps/api/contracts/AgentSpendPolicy.sol) `sessionKeyExpiry` / `setSessionKeyExpiry`), not a
 server. Grant it from **Permissions → On-chain Policy Vault → Session key**.
 
 The bounds have sharp edges an owner should know. The cap is a calendar UTC day, so up to twice it can
@@ -580,7 +580,7 @@ means no limit, not no spending. The end date belongs to the vault, so a new one
 the same key back on, and a new key keeps it: replace a key that may have leaked first. See
 [the integration guide](docs/chains/arc-integration.mdx).
 
-Try it: `cd mcp && node --env-file=.env scripts/test-session.mjs` runs the full lifecycle on real
+Try it: `cd apps/api && node --env-file=.env scripts/test-session.mjs` runs the full lifecycle on real
 Arc testnet - grant → pay within the window → the key expires → the agent's pay reverts → the owner
 extends → pays again → revoke → reverts.
 
@@ -609,8 +609,8 @@ The same system in two views:
 
 ```
 a-identity/
-├─ src/               React 19 + Vite + Tailwind v4 frontend (landing, app, blog, use cases)
-├─ mcp/               Backend: MCP server + REST companion (Node + viem)
+├─ apps/web/          React 19 + Vite + Tailwind v4 frontend (landing, app, blog, use cases)
+├─ apps/api/          Backend: MCP server + REST companion (Node + viem)
 │  ├─ contracts/      AgentSpendPolicy.sol - on-chain spend-policy vault (npm run compile)
 │  └─ src/
 │     ├─ arc.ts             Live Arc testnet status (block reads)
@@ -674,8 +674,8 @@ POST /api/feedback              site feedback from the corner widget and /contac
 
 ```bash
 # 1. Install
-npm install
-npm install --prefix mcp
+npm install --prefix apps/web
+npm install --prefix apps/api
 
 # 2. Run everything (UI + MCP backend + docs)
 npm run dev:all
@@ -687,7 +687,7 @@ npm run dev:all
 curl http://localhost:3399/api/arc/contracts
 ```
 
-Copy `.env.example` to `.env.local` for the frontend (Vite). The backend reads
+Copy `.env.example` to `apps/web/.env.local` for the frontend (Vite). The backend reads
 its config from the process env directly - see below. Everything is optional for
 a demo: without a signer key the app still does live contract reads and labels
 on-chain writes as prepared/simulated; add a funded `ARC_SIGNER_KEY` to
@@ -703,9 +703,9 @@ broadcast real transactions.
    and does **not** auto-load a `.env` file. Start it with the key inline:
 
    ```bash
-   ARC_SIGNER_KEY=0x<funded-key> node mcp/dist/http.js
-   # or, keeping it in mcp/.env (Node 20.6+):
-   node --env-file=mcp/.env mcp/dist/http.js
+   ARC_SIGNER_KEY=0x<funded-key> node apps/api/dist/http.js
+   # or, keeping it in apps/api/.env (Node 20.6+):
+   node --env-file=apps/api/.env apps/api/dist/http.js
    ```
 
    Now, on-chain registration, USDC settlement, and job escrow broadcast for real.
@@ -717,12 +717,13 @@ broadcast real transactions.
 Frontend is a static Vite build; the backend is a long-running Node server (not
 serverless).
 
-- **Frontend -> Vercel.** Leave `VITE_MCP_URL` empty so the app calls same-origin
+- **Frontend -> Vercel.** Root directory `apps/web`, with "Include source files outside of
+  the Root Directory" on: the build compares its copies with `apps/api` and `ROADMAP.md`. Leave `VITE_MCP_URL` empty so the app calls same-origin
   paths (`vercel.json` proxies them to the backend). Set `VITE_DOCS_URL` to the
   deployed docs site (if unset, docs links fall back to the live app origin, not a
   dead domain).
 - **Backend -> Render** (or any host that runs a persistent Node process). Root
-  directory `mcp`, build `npm install --include=dev && npm run build`, start
+  directory `apps/api`, build `npm install --include=dev && npm run build`, start
   `npm run start:http`. The server binds to the host-provided `$PORT` and self-pings
   to stay warm on free tiers. Set in the host's env panel:
   - `AUTH_SECRET` - **required**: a strong, stable random string. Without it the
@@ -733,10 +734,10 @@ serverless).
   - `ARC_SIGNER_KEY` - funded key to broadcast real Arc writes (optional; without it
     writes are prepared/simulated and labeled as such).
   - `DATABASE_URL` - Postgres connection string for durable state.
-  - `A_IDENTITY_STATE_STORE` - `document` (default) or `records`, see "State in Postgres" in `mcp/README.md`.
+  - `A_IDENTITY_STATE_STORE` - `document` (default) or `records`, see "State in Postgres" in `apps/api/README.md`.
 
 State persists to Postgres when `DATABASE_URL` is set, else to
-`mcp/data/platform.json` (gitignored). x402 replay protection (spent-payment
+`apps/api/data/platform.json` (gitignored). x402 replay protection (spent-payment
 hashes) persists the same way, so a restart can't reset it.
 
 ### Reliability - keeping the backend warm (avoiding cold-start 502s)
@@ -754,7 +755,7 @@ warm it through the proxy, so "waiting" doesn't help. This is handled in three l
    ~10 min so the service never idles out. Set the repo Actions variable `BACKEND_URL` if
    the host changes. Note: GitHub cron can be delayed under load, so it reduces - but
    doesn't guarantee zero - cold starts on the free plan.
-3. **Frontend resilience (`src/lib/api.ts`).** `wakeBackend()` fires a direct `no-cors`
+3. **Frontend resilience (`apps/web/src/lib/api.ts`).** `wakeBackend()` fires a direct `no-cors`
    ping to the backend origin (bypassing the proxy's 30s cap so a cold boot can finish);
    `apiFetch()` retries idempotent reads through a cold start and, for mutations, waits
    for `/health` before sending exactly once (never double-submitting). The console
@@ -777,14 +778,14 @@ Real money moves on several mainnets, so the rules are strict. The short version
 
 - **Fail-closed money paths.** x402 replay protection refuses to verify while its durable
   spent-set is unreachable; payments bind the payer by signature so a scraped tx hash cannot
-  redeem someone else's payment ([`mcp/src/payments/x402.ts`](mcp/src/payments/x402.ts)).
+  redeem someone else's payment ([`apps/api/src/payments/x402.ts`](apps/api/src/payments/x402.ts)).
 - **Three independent enforcement layers** for spend policy (server pre-check, on-chain vault,
   Circle Agent Wallet screening), so one layer failing never fabricates a success.
 - **A hostile review, then a remediation pass.** A full adversarial security review
   (2026-07-18) went through ownership, replay, SSRF, rate limits and self-attestation, and
   what it found was fixed. One review is not a guarantee, so the controls keep moving:
   an address an agent names is read in one place, which checks it as the connection is made
-  ([`mcp/src/lib/public-fetch.ts`](mcp/src/lib/public-fetch.ts)). The invariants the review produced
+  ([`apps/api/src/lib/public-fetch.ts`](apps/api/src/lib/public-fetch.ts)). The invariants the review produced
   are enforced by tests, not comments (e.g. nothing outside the chain registry may hardcode a
   chain constant, and the platform layer graph cannot be violated).
 - **Honest state, always.** Every write returns `prepared` with the exact call when no signer
@@ -807,7 +808,7 @@ The living version is [ROADMAP.md](ROADMAP.md) (now / next / later). The phase v
 - **Phase 3 (shipped):** Algorand. The x402 rail has been `live` since 2026-08-30.
 
 New networks are a registry entry plus (for non-EVM) one adapter: the chain registry
-([`mcp/src/chains/registry.ts`](mcp/src/chains/registry.ts)) is the single source of truth
+([`apps/api/src/chains/registry.ts`](apps/api/src/chains/registry.ts)) is the single source of truth
 and a test fails the build if anything else hardcodes a chain, so adding one is additive,
 not a rewrite (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -835,27 +836,27 @@ Nanopayments) are **permissionless** on Arc testnet - they need only a funded
 
 - **USDC** - the settlement dollar for every payment, receipt and payout. Native Arc USDC
   (`0x3600…0000`, 6-decimal ERC-20 view); real `transfer` / `balanceOf`.
-  → [`mcp/src/arc/arc-contracts.ts`](mcp/src/arc/arc-contracts.ts) · credential `ARC_SIGNER_KEY` (to broadcast) · read live at
+  → [`apps/api/src/arc/arc-contracts.ts`](apps/api/src/arc/arc-contracts.ts) · credential `ARC_SIGNER_KEY` (to broadcast) · read live at
   `GET /api/wallet-balance`.
 - **Circle Wallets (Developer-Controlled / W3S), each agent can get a hosted wallet on
   ARC-TESTNET whose outbound transfers are screened by Circle's policy engine (sanctions /
   allow-block / freeze). `initiateDeveloperControlledWalletsClient` → `createWalletSet` →
   `createWallets` → `createTransaction`.
-  → [`mcp/src/circle/circle-agent.ts`](mcp/src/circle/circle-agent.ts) · credentials `CIRCLE_API_KEY` + `CIRCLE_ENTITY_SECRET` ·
+  → [`apps/api/src/circle/circle-agent.ts`](apps/api/src/circle/circle-agent.ts) · credentials `CIRCLE_API_KEY` + `CIRCLE_ENTITY_SECRET` ·
   `POST`/`GET /api/agents/circle-wallet`, status `GET /api/circle`.
 - **Circle Gateway**, a chain-abstracted USDC balance: deposit on Arc, then a signed
   EIP-712 burn intent moves it to Base Sepolia via the Forwarding Service, minted gaslessly
   in seconds.
-  → [`mcp/src/circle/gateway.ts`](mcp/src/circle/gateway.ts) · permissionless (`ARC_SIGNER_KEY` only) ·
+  → [`apps/api/src/circle/gateway.ts`](apps/api/src/circle/gateway.ts) · permissionless (`ARC_SIGNER_KEY` only) ·
   `GET /api/arc/gateway-balance`, `POST /api/arc/gateway-demo`.
 - **CCTP · Bridge Kit**, native USDC cross-chain by burn-and-mint (CCTPv2) via
   `@circle-fin/bridge-kit` + `@circle-fin/adapter-viem-v2`: approve → burn → attestation →
   mint, Arc → Base Sepolia (never wrapped).
-  → [`mcp/src/circle/cctp.ts`](mcp/src/circle/cctp.ts) · permissionless (`ARC_SIGNER_KEY` only) · `POST /api/arc/cctp-demo`.
+  → [`apps/api/src/circle/cctp.ts`](apps/api/src/circle/cctp.ts) · permissionless (`ARC_SIGNER_KEY` only) · `POST /api/arc/cctp-demo`.
 - **Nanopayments**, gasless, sub-cent USDC over Circle Gateway's batched settlement
   (`@circle-fin/x402-batching`): the buyer signs an EIP-3009 authorization off-chain, Gateway
   credits instantly and batches the on-chain tx, so thousands of authorizations net into one.
-  → [`mcp/src/circle/nanopay.ts`](mcp/src/circle/nanopay.ts) · permissionless (`ARC_SIGNER_KEY` only) · seller
+  → [`apps/api/src/circle/nanopay.ts`](apps/api/src/circle/nanopay.ts) · permissionless (`ARC_SIGNER_KEY` only) · seller
   `GET /api/x402/nano/data`, one-click `POST /api/arc/nanopay-demo`, autonomous
   `POST /api/arc/agent-run` (the agent pays a burst on its own, then stops at its budget).
 
@@ -888,10 +889,10 @@ on-chain vault and are explicit about that split.
 funding.
 
 **Circle Nanopayments, gasless, sub-cent, Gateway-batched.** We ship **two** x402 rails:
-1. **On-chain, self-verifying x402** ([`mcp/src/payments/x402.ts`](mcp/src/payments/x402.ts)) - server returns 402 + requirements →
+1. **On-chain, self-verifying x402** ([`apps/api/src/payments/x402.ts`](apps/api/src/payments/x402.ts)) - server returns 402 + requirements →
    client pays USDC on Arc → server verifies the payment on-chain with replay protection + a
    single-use request nonce → serves. Open standard, *provable* settlement, no hosted meter.
-2. **Circle Nanopayments** ([`mcp/src/circle/nanopay.ts`](mcp/src/circle/nanopay.ts)), the same x402 negotiation over Circle
+2. **Circle Nanopayments** ([`apps/api/src/circle/nanopay.ts`](apps/api/src/circle/nanopay.ts)), the same x402 negotiation over Circle
    Gateway's `GatewayWalletBatched` scheme: the buyer signs an **EIP-3009 authorization
    off-chain (zero gas)**, Circle Gateway verifies + credits instantly and **batches** the
    on-chain settlement, so true sub-cent payments become economical for high-frequency agent
@@ -899,7 +900,7 @@ funding.
    Wallet deposit we already fund. *Improve:* a testnet faucet that pre-funds a Gateway balance
    would remove the one-time deposit step from a first-run demo.
 
-**Circle CCTP (Bridge Kit)**, native USDC cross-chain by burn-and-mint ([`mcp/src/circle/cctp.ts`](mcp/src/circle/cctp.ts)):
+**Circle CCTP (Bridge Kit)**, native USDC cross-chain by burn-and-mint ([`apps/api/src/circle/cctp.ts`](apps/api/src/circle/cctp.ts)):
 USDC is burned on Arc and minted **natively** on Base Sepolia - never wrapped - via CCTPv2
 (`@circle-fin/bridge-kit`). Distinct from Gateway's unified-balance forwarding; together they
 show both canonical USDC-liquidity primitives. *Improve:* the "leaving Arc, amount must exceed

@@ -1,11 +1,11 @@
 # soroban
 
 The Rust half of A-Identity. One contract today: `AgentSpendPolicy`, the Soroban port of
-[`mcp/contracts/AgentSpendPolicy.sol`](../mcp/contracts/AgentSpendPolicy.sol).
+[`apps/api/contracts/AgentSpendPolicy.sol`](../apps/api/contracts/AgentSpendPolicy.sol).
 
-A workspace sibling of `mcp/` rather than a directory inside it, following the precedent
-`trust-guard/` and `trust-mcp/` already set. `mcp/` is an npm package installed with
-`npm install --prefix mcp`, and a Cargo workspace inside it would muddy both toolchains.
+A workspace sibling of `apps/api/` rather than a directory inside it, following the precedent
+`trust-guard/` and `trust-mcp/` already set. `apps/api/` is an npm package installed with
+`npm install --prefix apps/api`, and a Cargo workspace inside it would muddy both toolchains.
 
 ## What the contract is
 
@@ -210,15 +210,15 @@ receipts in `releases/` keep saying 27.1.0: that is what built those bytes.
 
 The Instawards SoW asks for a tests-passed screenshot, and a picture of green text is both
 trivial to fake and impossible to re-check, so we do not take one. `node
-scripts/gen-stellar-tests-image.mjs` (from the repo root) runs the suites above plus the
+apps/web/scripts/gen-stellar-tests-image.mjs` (from the repo root) runs the suites above plus the
 Stellar rail tests, refuses to write anything if one of them is not green, and renders
 `docs/images/stellar-tests-passed.png` out of their own stdout, with the commit, the
 toolchain versions and the contract id read from the repo. Rename a test and the picture
 says the new name.
 
-**The Rust count lives here and nowhere else.** `mcp/src/doc-counts.test.ts` matches the
+**The Rust count lives here and nowhere else.** `apps/api/src/doc-counts.test.ts` matches the
 phrase `N unit tests` across five repo documents and counts `test()` declarations under
-`mcp/src/**/*.test.ts`. Writing "N unit tests" about this suite in any of those files would
+`apps/api/src/**/*.test.ts`. Writing "N unit tests" about this suite in any of those files would
 make the two disagree permanently. Say "contract tests" and keep the number here.
 
 ## Releases
@@ -291,8 +291,8 @@ Read on chain 2026-08-25:
 | testnet | 6,739,602 | about 157 days | 2027-01-29 |
 
 ```bash
-node ../mcp/scripts/stellar-vault-archival.mjs                  # both networks
-node ../mcp/scripts/stellar-vault-archival.mjs --warn-days 30   # exits 1 when closer
+node ../apps/api/scripts/stellar-vault-archival.mjs                  # both networks
+node ../apps/api/scripts/stellar-vault-archival.mjs --warn-days 30   # exits 1 when closer
 ```
 
 Archival is not a brick, and the distinction is the whole reason this is a note rather than
@@ -376,7 +376,7 @@ Read it yourself, free, with no key (the script prints the live policy and balan
 `--key-env`, only the transfer it would make):
 
 ```bash
-cd mcp && npm run build
+cd apps/api && npm run build
 node scripts/stellar-vault-fund.mjs --chain stellar --vault CB5LYXFKKTKDDSCM6JO6C4GNRQUFBGSLYDET6Q56JNFJQSMBKH6KWSYP --amount 0.01
 ```
 
@@ -391,7 +391,7 @@ the ledger: `DailyCapExceeded` (code 5) with `spent_today` at 0.95 against the 1
 [`releases/pubnet-v0.1.0.json`](releases/pubnet-v0.1.0.json) and reproducible by anyone with
 the command in that record. On testnet one refusal was forced onto the ledger for a reviewer
 to open: transaction `12df418f21d329f606f412b1aee498714f1178d68fd0db0a97c64f0de6f209d3`, which Horizon reports as `successful: false` with its fee
-charged, produced by `mcp/scripts/stellar-prove-revert.mjs`. It is a deliberately failed
+charged, produced by `apps/api/scripts/stellar-prove-revert.mjs`. It is a deliberately failed
 transaction, and that is the point of it.
 
 ## Operations calendar
@@ -400,7 +400,7 @@ The section above explains why the instance TTL cannot be topped up early. This 
 consequence: there is a date, it is months out, and the only thing to do before it arrives
 is be told when it arrives.
 
-Read live on 2026-09-15 with `node ../mcp/scripts/stellar-vault-archival.mjs`:
+Read live on 2026-09-15 with `node ../apps/api/scripts/stellar-vault-archival.mjs`:
 
 | Network | Vault | Live until ledger | Remaining | Archives around |
 | --- | --- | --- | --- | --- |
@@ -471,7 +471,7 @@ is:
 
 **What survives, because it was never on the ledger.**
 
-- **The archive.** Every Stellar transaction cited in `mcp/src/chains/provenance.ts`, the
+- **The archive.** Every Stellar transaction cited in `apps/api/src/chains/provenance.ts`, the
   release records, the third-party receipts and the Stellar docs pages is archived in
   `releases/tx-archive/` (`stellar-archive-tx.mjs --all-provenance` and `--all-receipts` find
   nothing missing; the backfill ran 2026-10-02, so for the older ones it was not at capture time): the envelope, the result and the meta, as XDR. That is the proof,
@@ -494,7 +494,7 @@ is:
 4. Instantiate each vault from its receipt: the same constructor arguments, and the **same
    deployer and salt**. A contract id is derived from the deployer address and the salt, so a
    redeploy with both recorded comes back at the same `C...` address, and every link to it
-   keeps working. The tool for this is `mcp/scripts/stellar-deploy-vault.mjs`: pass the
+   keeps working. The tool for this is `apps/api/scripts/stellar-deploy-vault.mjs`: pass the
    receipt's `--wasm-hash`, `--salt`, owner, operator and limits, with the same deployer key,
    and it derives the same contract id before it submits. A `stellar contract deploy --salt`
    by hand with the recorded values does the same. The
@@ -529,7 +529,7 @@ before the address stops being the one anybody watches.
 1. **Freeze the old vault.** `set_frozen(true)`. Finding A7-03 is that the documented
    recovery runbook used to omit this step. It stops the agent path from settling into a
    vault that is about to be abandoned.
-2. **Snapshot the allowlist.** `node ../mcp/scripts/stellar-vault-allowlist.mjs`, then
+2. **Snapshot the allowlist.** `node ../apps/api/scripts/stellar-vault-allowlist.mjs`, then
    `--check` to confirm the committed file matches the chain, and commit the result. This is
    D-2 option A and it is the whole reason the snapshot exists: the allowlist lives in
    entries keyed to the contract id, no view enumerates it, and the `AllowlistSet` events
@@ -547,8 +547,8 @@ before the address stops being the one anybody watches.
    A source change means a new hash and the 12 XLM upload, and v0.1.1 IS a source change
    (`353e4264...`, step 7), so a v0.1.1 redeploy uploads fresh. Record the deployer and the
    salt in the new receipt, so the address can be reproduced after a testnet reset.
-5. **Repoint.** `mcp/src/chains/registry.ts` `contracts.spendVault` and
-   `contracts.spendVaultWasmHash`, `mcp/src/chains/provenance.ts`, and a new receipt in
+5. **Repoint.** `apps/api/src/chains/registry.ts` `contracts.spendVault` and
+   `contracts.spendVaultWasmHash`, `apps/api/src/chains/provenance.ts`, and a new receipt in
    `releases/` that marks the old address superseded rather than deleting it.
 6. **Re-arm the allowlist from the snapshot,** one `set_allowed(payee, true)` per entry,
    then `set_policy(..., allowlist_enabled)` to match what the snapshot recorded. Re-run the
@@ -600,8 +600,8 @@ Three roles per network, and they are meant to be three different keys.
 | x402 fee payer | sign and pay for the broadcast. No vault authority at all | `/api/x402/stellar/status` |
 
 ```bash
-node ../mcp/scripts/stellar-key-roles.mjs            # reports, exits 0 on a known warning
-node ../mcp/scripts/stellar-key-roles.mjs --strict   # a warning exits 1
+node ../apps/api/scripts/stellar-key-roles.mjs            # reports, exits 0 on a known warning
+node ../apps/api/scripts/stellar-key-roles.mjs --strict   # a warning exits 1
 ```
 
 It reads the vault roles off the ledger by simulation and the rail roles from the backend's

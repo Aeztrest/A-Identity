@@ -10,17 +10,17 @@
 
 ## 1. Summary
 
-- **Project:** A-Identity (`getA-Identity/A-Identity`), Foundry project in `mcp/`
+- **Project:** A-Identity (`getA-Identity/A-Identity`), Foundry project in `apps/api/`
 - **Date:** 2026-10-30
 - **Review level:** max (Critical, High, Medium, Low), plus Slither 0.11.6 static analysis and Foundry unit, fuzz and invariant tests. The review ran in two rounds: before the fixes and after them.
-- **Solidity compiler:** solc 0.8.36 (pinned in `mcp/foundry.toml`, optimizer on, 200 runs). Source pragma is `^0.8.24`. Foundry 1.7.1.
-- **Scope:** every production contract under `mcp/contracts/`. Tests, mocks, scripts and dependencies (`lib/`, `node_modules/`) are excluded.
-- **Dependency note:** `forge-std` v1.16.2 was fetched into `mcp/lib/forge-std` the way `.github/workflows/solidity.yml` does. It is gitignored and is not a project file.
+- **Solidity compiler:** solc 0.8.36 (pinned in `apps/api/foundry.toml`, optimizer on, 200 runs). Source pragma is `^0.8.24`. Foundry 1.7.1.
+- **Scope:** every production contract under `apps/api/contracts/`. Tests, mocks, scripts and dependencies (`lib/`, `node_modules/`) are excluded.
+- **Dependency note:** `forge-std` v1.16.2 was fetched into `apps/api/lib/forge-std` the way `.github/workflows/solidity.yml` does. It is gitignored and is not a project file.
 
 | File | SHA-256 before the review | SHA-256 after the fixes |
 | --- | --- | --- |
-| `mcp/contracts/AgentSpendPolicy.sol` | `d64fd994f40d840d39fa8ec6159437e4c20e1af0d29d20436525c8b9b48508c8` | `ccdc54bdc0f08b9c45cf742e2e1a6a3d7fcc767639187498e0c22dfd54ea0795` |
-| `mcp/contracts/MerkleAirdrop.sol` | `befd54d525d7f5bb038e3127eca5575e44607d9a9259eb7cd6b72ec9c29e5c42` | `5e01a74a06c7cc95d641aff1f23ce06d1949bb436cd037c2c7635034287f6cfb` |
+| `apps/api/contracts/AgentSpendPolicy.sol` | `d64fd994f40d840d39fa8ec6159437e4c20e1af0d29d20436525c8b9b48508c8` | `ccdc54bdc0f08b9c45cf742e2e1a6a3d7fcc767639187498e0c22dfd54ea0795` |
+| `apps/api/contracts/MerkleAirdrop.sol` | `befd54d525d7f5bb038e3127eca5575e44607d9a9259eb7cd6b72ec9c29e5c42` | `5e01a74a06c7cc95d641aff1f23ce06d1949bb436cd037c2c7635034287f6cfb` |
 
 **Behavior changes made by the fixes**
 
@@ -85,10 +85,10 @@ Both reviewers found no Critical or High issues, in either round.
 
 ## 3. Tests
 
-**Command run** (from `mcp/`, after fetching `forge-std`):
+**Command run** (from `apps/api/`, after fetching `forge-std`):
 
 ```
-cd mcp && forge test
+cd apps/api && forge test
 ```
 
 Result: **95 passed, 0 failed, 0 skipped** across 3 suites. Before the review the same command gave 58 passed. One legacy test was replaced (`test_constructor_documentsZeroTokenIsAccepted`, now `test_F04_constructor_revertsOnZeroToken`) and 38 tests were added. Fuzz runs: 1024. Invariant runs: 256 at depth 128.
@@ -101,10 +101,10 @@ Result: **95 passed, 0 failed, 0 skipped** across 3 suites. Before the review th
 
 | Test file | Suite result |
 | --- | --- |
-| `mcp/test-sol/AgentSpendPolicy.t.sol` | 57 passed, 0 failed |
-| `mcp/test-sol/MerkleAirdrop.t.sol` | 32 passed, 0 failed |
-| `mcp/test-sol/AgentSpendPolicy.invariant.t.sol` | 6 passed, 0 failed (unchanged) |
-| `mcp/test-sol/mocks/Tokens.sol` | Mock only. Added `HookToken`, a token that re-enters from `transfer()`. |
+| `apps/api/test-sol/AgentSpendPolicy.t.sol` | 57 passed, 0 failed |
+| `apps/api/test-sol/MerkleAirdrop.t.sol` | 32 passed, 0 failed |
+| `apps/api/test-sol/AgentSpendPolicy.invariant.t.sol` | 6 passed, 0 failed (unchanged) |
+| `apps/api/test-sol/mocks/Tokens.sol` | Mock only. Added `HookToken`, a token that re-enters from `transfer()`. |
 
 **New tests and the findings they cover** (all pass):
 

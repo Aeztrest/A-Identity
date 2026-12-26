@@ -36,11 +36,11 @@ the thing it watches, so no job on this page holds a signer or a secret.
 
 | Check | How often | Job | Goes red when |
 |---|---|---|---|
-| Rent: the live-until ledger of every ledger entry the journey depends on | weekly | `stellar-ops.yml`, script `mcp/scripts/stellar-vault-archival.mjs` | the earliest expiry is under 45 days away, an entry is archived or missing, or an entry cannot be read |
-| Key and balance calendar: agent key expiries, fee payer XLM, vault USDC, rent dates, as one table | weekly | `stellar-ops.yml`, script `mcp/scripts/stellar-key-calendar.mjs` | a row is under its threshold or cannot be read |
+| Rent: the live-until ledger of every ledger entry the journey depends on | weekly | `stellar-ops.yml`, script `apps/api/scripts/stellar-vault-archival.mjs` | the earliest expiry is under 45 days away, an entry is archived or missing, or an entry cannot be read |
+| Key and balance calendar: agent key expiries, fee payer XLM, vault USDC, rent dates, as one table | weekly | `stellar-ops.yml`, script `apps/api/scripts/stellar-key-calendar.mjs` | a row is under its threshold or cannot be read |
 | Key roles: which account is owner, operator, fee payer and payTo | weekly | `stellar-ops.yml` | the fee payer is ever a vault owner (an operator overlap is a warning) |
 | Allowlist drift against the committed snapshot | weekly | `stellar-ops.yml` | the live allowlist no longer matches `soroban/releases/*-allowlist.json` |
-| Vault events: `set_frozen`, `withdraw`, `set_policy`, a new operator, a new agent key expiry | every 30 minutes is asked for (see below the table) | `stellar-alerts.yml`, script `mcp/scripts/stellar-event-alerts.mjs` | any of them happens on a published vault |
+| Vault events: `set_frozen`, `withdraw`, `set_policy`, a new operator, a new agent key expiry | every 30 minutes is asked for (see below the table) | `stellar-alerts.yml`, script `apps/api/scripts/stellar-event-alerts.mjs` | any of them happens on a published vault |
 | Large payments: a vault payment, or a USDC transfer to the x402 payTo account | every 30 minutes is asked for (see below the table) | `stellar-alerts.yml` | a single payment is at or above the threshold |
 | Fee payer XLM | every 30 minutes is asked for (see below the table) | `stellar-alerts.yml` | the x402 fee payer holds less than the threshold |
 
@@ -64,7 +64,7 @@ The entries the rent watch reads, per network:
 
 ## Thresholds
 
-All of them live in one place, `THRESHOLDS` in `mcp/scripts/stellar-ops-lib.mjs`. This
+All of them live in one place, `THRESHOLDS` in `apps/api/scripts/stellar-ops-lib.mjs`. This
 table is a copy; the file is the source.
 
 | Threshold | Mainnet | Testnet |
@@ -278,7 +278,7 @@ published in the repository under
 
 ## The key and balance calendar
 
-`node mcp/scripts/stellar-key-calendar.mjs` prints one table for both networks, and the
+`node apps/api/scripts/stellar-key-calendar.mjs` prints one table for both networks, and the
 weekly job writes it into its run summary:
 
 - **agent key expiries**, where the contract has them: each vault stores a session key
@@ -294,7 +294,7 @@ Read on 2026-12-24: the mainnet fee payer `GAFVDEN6...4SXY` held 2.9976521 XLM (
 USDC, and the testnet fee payer 9,839.2 XLM.
 
 Top-ups are plain payments: XLM to a fee payer from any account, and USDC to a vault with
-`mcp/scripts/stellar-vault-fund.mjs`. Owner keys are not on this calendar because they do
+`apps/api/scripts/stellar-vault-fund.mjs`. Owner keys are not on this calendar because they do
 not expire; who holds them is in the [custody record](/chains/stellar-custody).
 
 ## Hosting
@@ -310,7 +310,7 @@ Stellar RPC and do not depend on our backend at all.
 ## Broadcast paths
 
 When a buyer pays over the Stellar x402 rail they sign an authorization and pay no network
-fee; somebody has to put the transaction on the ledger. `mcp/src/x402-stellar/settle.ts`
+fee; somebody has to put the transaction on the ledger. `apps/api/src/x402-stellar/settle.ts`
 implements two broadcasters, and the settlement record says which one ran.
 
 1. **Our own broadcaster (`self`).** Our fee payer account builds, pays for and submits the
@@ -332,8 +332,8 @@ attempt may still land is how a buyer gets charged twice. And the choice of broa
 configuration read at settle time, so switching paths is an environment change on the
 host, not a deploy.
 
-What is tested. The Channels path has unit tests in `mcp/src/x402-stellar/settle.test.ts`
-and `mcp/src/x402-stellar/rail.test.ts` with the Channels call injected: selection, a
+What is tested. The Channels path has unit tests in `apps/api/src/x402-stellar/settle.test.ts`
+and `apps/api/src/x402-stellar/rail.test.ts` with the Channels call injected: selection, a
 missing key, a refusal, a thrown call treated as undecided, and the settlement record
 naming `oz`. OpenZeppelin Channels itself has carried our transactions on testnet through
 the passkey relay (2026-09-19 and 2026-10-04), which is a different code path from the
