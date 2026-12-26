@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- @a-identity/trust-guard moves from ^0.3.0 to ^0.6.0. The code that pays on Algorand is the same
+  in both. What changed there is `guard()`, which now stops on WARN too, and this package does not
+  call it: its own gate decides. No tool, price or answer changes.
+
 ### Security
 
 - zod moves from ^3.25.76 to ^4.6.7, past GHSA-mrhx-c7xc-m3w5 (memory exhaustion when an

@@ -71,6 +71,11 @@ jobs:
       - name: stellar-paywall's own tests
         run: npm ci --prefix stellar-paywall && npm test --prefix stellar-paywall
 
+      # The same for the MCP server that pays for checks. It is tested with the published
+      # trust-guard its lockfile names, which is what its users install, not with the folder beside it.
+      - name: trust-mcp's own tests
+        run: npm ci --prefix trust-mcp && npm test --prefix trust-mcp
+
       - name: Full E2E flow (start backend, drive the whole product, tear down)
         run: |
           node apps/api/dist/http.js &
