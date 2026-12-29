@@ -22,7 +22,7 @@ import {
 import { nanoPaymentRequirements, settleNano, nanoResource } from '../circle/nanopay.js'
 import { readBody, sendJson, type RouteCtx } from './shared.js'
 import { handleFeedback, visitorMarker } from '../marketplace/feedback.js'
-import { clientIpFromXff } from '../lib/client-ip.js'
+import { clientIpOf } from '../lib/client-ip.js'
 
 /** A free read does not wait on a slow RPC: past this, it is a read that did not finish, not a finding. */
 function withinSeconds<T>(p: Promise<T | null>, seconds: number): Promise<T | null> {
@@ -244,7 +244,7 @@ export async function handlePublicRoutes(ctx: RouteCtx): Promise<boolean> {
   // the outcome, never the message.
   if (req.method === 'POST' && url.pathname === '/api/feedback') {
     const body = await readBody(req).catch(() => null)
-    const ip = clientIpFromXff(req.headers['x-forwarded-for'], req.socket.remoteAddress)
+    const ip = clientIpOf(req)
     const { status, body: answer, kind } = await handleFeedback(body, {
       receivedAt: new Date().toISOString(),
       caller: ctx.callerId,

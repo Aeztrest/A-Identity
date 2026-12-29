@@ -11,7 +11,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { clientIpFromXff, TRUSTED_PROXY_COUNT } from './client-ip.js'
+import { cameThroughSite, clientIpFromXff, clientIpOf, EDGE_HEADER, TRUSTED_PROXY_COUNT } from './client-ip.js'
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
 
@@ -99,5 +99,45 @@ test('neither server trusts every proxy hop', () => {
 
   // And http.ts must not grow a second, divergent copy of the rule.
   const server = readFileSync(`${SRC}http.ts`, 'utf8')
-  assert.match(server, /clientIpFromXff/, 'http.ts must read the client IP through the shared rule')
+  assert.match(server, /clientIpOf/, 'http.ts must read the client IP through the shared rule')
+})
+
+// ── visitors of our own site, who all arrive from a few Vercel addresses ─────────────
+const SECRET = 'a-test-value-that-is-long-enough-to-be-used'
+const VERCEL = '192.0.2.50'
+const ask = (xff: string, edge?: string) => ({
+  headers: { 'x-forwarded-for': xff, ...(edge === undefined ? {} : { [EDGE_HEADER]: edge }) },
+  socket: { remoteAddress: '10.0.0.1' },
+})
+
+test('two visitors of the site get two buckets, though Vercel forwards both from one address', () => {
+  assert.equal(clientIpOf(ask(`198.51.100.1, ${VERCEL}, ${RENDER_HOP}`, SECRET), SECRET), '198.51.100.1')
+  assert.equal(clientIpOf(ask(`198.51.100.2, ${VERCEL}, ${RENDER_HOP}`, SECRET), SECRET), '198.51.100.2')
+})
+
+test('a direct caller cannot pick a bucket by writing the entry our site would have written', () => {
+  for (const edge of [undefined, '', 'guess', '$EDGE_SECRET', `${SECRET}x`]) {
+    assert.equal(clientIpOf(ask(`9.9.9.9, ${CLIENT}, ${RENDER_HOP}`, edge), SECRET), CLIENT)
+  }
+})
+
+test('with no secret, or one too short to be one, the header is never believed', () => {
+  assert.equal(cameThroughSite('', ''), false)
+  assert.equal(cameThroughSite('$EDGE_SECRET', '$EDGE_SECRET'), false)
+  assert.equal(cameThroughSite(SECRET, SECRET), true)
+})
+
+test('the site sends the secret on every path it forwards to our servers, and only there', () => {
+  const site = JSON.parse(readFileSync(fileURLToPath(new URL('../../../web/vercel.json', import.meta.url)), 'utf8')) as {
+    routes: { src: string; continue: boolean; transforms: { type: string; op: string; target: { key: string }; args: string; env: string[] }[] }[]
+    rewrites: { source: string; destination: string }[]
+  }
+  const [route] = site.routes
+  assert.equal(route.continue, true, 'the rewrites below it still have to run')
+  assert.deepEqual(route.transforms, [{ type: 'request.headers', op: 'set', target: { key: EDGE_HEADER }, args: '$EDGE_SECRET', env: ['EDGE_SECRET'] }])
+  const carries = (path: string) => new RegExp(route.src).test(path)
+  for (const r of site.rewrites) {
+    assert.equal(carries(r.source.replace(':path*', 'x/y')), r.destination.startsWith('https://'), r.source)
+  }
+  assert.equal(carries('/check'), false)
 })

@@ -77,7 +77,7 @@ apps/web/public/llms-full.txt, apps/web/public/.well-known/ (agent card, MCP ser
 
 ## Verification
 
-- Backend: cd apps/api && npm test (tsc + 2949 unit tests; new test files must be added to the
+- Backend: cd apps/api && npm test (tsc + 2953 unit tests; new test files must be added to the
   test script in apps/api/package.json, and the count literal in apps/api/src/asp/proof.ts must
   match the number of test() declarations). The backend tests need npm ci --prefix apps/web first.
 - E2E: boot node apps/api/dist/http.js, then npm run e2e, e2e:guardrail, http-smoke.

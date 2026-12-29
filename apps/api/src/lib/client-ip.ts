@@ -20,7 +20,8 @@
  * This module exists so the two servers cannot answer this question differently again.
  */
 
-import { createHash } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
+import type { IncomingMessage } from 'node:http'
 
 /**
  * Trusted reverse proxies in front of us.
@@ -39,12 +40,50 @@ import { createHash } from 'node:crypto'
  */
 export const TRUSTED_PROXY_COUNT = Math.max(1, Number(process.env.TRUSTED_PROXY_COUNT ?? 2))
 
+/**
+ * The header our own site puts on what it forwards here, and the secret it must carry.
+ *
+ * A visitor of a-identity.xyz reaches this process through Vercel, so the address our host saw is
+ * one of a few Vercel egress addresses, and every visitor of the site shared their rate buckets:
+ * past 20 sign-in calls a minute, everyone else got a 429. Vercel writes the visitor's own
+ * address one entry to the left. Anyone can call this host directly and write that entry
+ * themselves, so it is only read when the request proves it came through our site: vercel.json
+ * sets this header from the EDGE_SECRET of the Vercel project, over whatever the visitor sent.
+ *
+ * With no secret here, or a header that does not match, nothing changes: the address our host
+ * saw is the key. So the two sides can be set up in either order. Vercel sends the literal text
+ * `$EDGE_SECRET` while its variable is unset, which the length check keeps from ever matching.
+ */
+export const EDGE_HEADER = 'x-a-identity-edge'
+export const EDGE_SECRET_MIN = 32
+
+const configuredSecret = process.env.EDGE_SECRET?.trim() ?? ''
+if (configuredSecret && configuredSecret.length < EDGE_SECRET_MIN) {
+  console.warn(`[client-ip] EDGE_SECRET is shorter than ${EDGE_SECRET_MIN} characters and is ignored: visitors of the site share rate limits.`)
+}
+
+/** Whether a request came through our own site, shown by the shared secret. */
+export function cameThroughSite(header: string | string[] | undefined, secret: string = configuredSecret): boolean {
+  if (secret.length < EDGE_SECRET_MIN || typeof header !== 'string') return false
+  const digest = (v: string) => createHash('sha256').update(v).digest()
+  return timingSafeEqual(digest(header), digest(secret))
+}
+
+type Asked = Pick<IncomingMessage, 'headers'> & { socket: Pick<IncomingMessage['socket'], 'remoteAddress'> }
+
+/** Who is asking: the one rule both servers key their limits on. */
+export function clientIpOf(req: Asked, secret?: string): string {
+  const xff = req.headers['x-forwarded-for']
+  const hops = cameThroughSite(req.headers[EDGE_HEADER], secret) ? TRUSTED_PROXY_COUNT + 1 : TRUSTED_PROXY_COUNT
+  return clientIpFromXff(xff, req.socket.remoteAddress, hops)
+}
+
 /** The client address from an XFF list, counted from the trusted end. */
-export function clientIpFromXff(xff: string | string[] | undefined, socketAddress?: string): string {
+export function clientIpFromXff(xff: string | string[] | undefined, socketAddress?: string, hops: number = TRUSTED_PROXY_COUNT): string {
   const raw = Array.isArray(xff) ? xff.join(',') : xff
   if (typeof raw === 'string' && raw.length > 0) {
     const parts = raw.split(',').map((s) => s.trim()).filter(Boolean)
-    const idx = parts.length - TRUSTED_PROXY_COUNT
+    const idx = parts.length - hops
     // A list SHORTER than the configured proxy depth used to clamp to index 0, and index 0
     // is the entry the CALLER wrote. So a wrong proxy count did not just misidentify the
     // client, it handed the key to whoever was asking, which is the precise failure this
@@ -71,21 +110,27 @@ export function clientIpFromXff(xff: string | string[] | undefined, socketAddres
  * key out and points at something else. Nothing here reveals an address: the caller's own
  * is already theirs, and the proxy hops stay behind a one-way hash.
  */
-export function clientIpDiagnostic(
-  xff: string | string[] | undefined,
-  socketAddress: string | undefined,
-): { entries: number; chosenIndex: number; source: 'xff' | 'socket' | 'none'; fingerprint: string; trustedProxyCount: number } {
+export function clientIpDiagnostic(req: Asked): {
+  entries: number
+  chosenIndex: number
+  source: 'xff' | 'socket' | 'none'
+  fingerprint: string
+  trustedProxyCount: number
+  throughSite: boolean
+} {
+  const xff = req.headers['x-forwarded-for']
   const raw = Array.isArray(xff) ? xff.join(',') : xff
   const parts = typeof raw === 'string' && raw.length > 0
     ? raw.split(',').map((s) => s.trim()).filter(Boolean)
     : []
-  const chosenIndex = parts.length ? Math.max(0, parts.length - TRUSTED_PROXY_COUNT) : -1
-  const value = clientIpFromXff(xff, socketAddress)
+  const throughSite = cameThroughSite(req.headers[EDGE_HEADER])
+  const chosenIndex = parts.length ? Math.max(0, parts.length - TRUSTED_PROXY_COUNT - (throughSite ? 1 : 0)) : -1
   return {
     entries: parts.length,
     chosenIndex,
-    source: parts.length ? 'xff' : socketAddress ? 'socket' : 'none',
-    fingerprint: createHash('sha256').update(value).digest('hex').slice(0, 12),
+    source: parts.length ? 'xff' : req.socket.remoteAddress ? 'socket' : 'none',
+    fingerprint: createHash('sha256').update(clientIpOf(req)).digest('hex').slice(0, 12),
     trustedProxyCount: TRUSTED_PROXY_COUNT,
+    throughSite,
   }
 }

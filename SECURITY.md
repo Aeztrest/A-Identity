@@ -288,6 +288,11 @@ the first one is tracked as an open audit finding rather than a settled decision
   rate-limit key to whoever was asking. A header shorter than the configured depth now falls
   back to the socket address instead. One shared bucket over-limits and is loud; a spoofable
   key is silent and unlimited.
+
+  Visitors of a-identity.xyz arrive through Vercel, from a few addresses they all share, so they
+  shared the buckets too. `vercel.json` now sends a secret header (`EDGE_SECRET`) on what it
+  forwards, and only a request that carries it is keyed on the visitor address Vercel wrote.
+  A direct caller is still keyed on the address our host saw, whatever it sends.
 - **No external audit, on any chain.** The Soroban contract has been through free tooling we can
   run and re-run, plus an adversarial review that found and fixed real defects. The Solidity
   `AgentSpendPolicy` has had internal reviews, the latest an Arc Studio AI

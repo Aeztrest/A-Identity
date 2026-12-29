@@ -28,7 +28,7 @@ import {
   updateAgentActionPolicy,
 } from './platform.js'
 import { verifyToken, isVerified } from './auth/session.js'
-import { clientIpFromXff, clientIpDiagnostic } from './lib/client-ip.js'
+import { clientIpOf, clientIpDiagnostic } from './lib/client-ip.js'
 import { jsonRpcMessageCount, rateBudget, rateLimited } from './lib/rate-budget.js'
 import { oauthEnabled, verifyAccessToken } from './auth/oauth.js'
 import { RequestBodyError, SESSION_COOKIE, mcpCallerFor, parseCookies, publicAgents, readBody, sendJson, type RouteCtx } from './http/shared.js'
@@ -90,9 +90,6 @@ function resolveCorsOrigin(origin: string | undefined): string {
 // The reasoning, and the proxy count, now live in client-ip.ts so the ASP gateway cannot
 // answer this question differently. It did: `trust proxy: true` there handed back the
 // leftmost, attacker-supplied entry.
-function clientIpOf(req: http.IncomingMessage): string {
-  return clientIpFromXff(req.headers['x-forwarded-for'], req.socket.remoteAddress)
-}
 
 /**
  * One request, start to finish. node:http calls it through requestListener below, inside the
@@ -145,7 +142,7 @@ export async function handleRequest(req: http.IncomingMessage, res: http.ServerR
   // can see it. Serves the SHAPE of this request's X-Forwarded-For and a hash of the value
   // the rule picked, never an address. See clientIpDiagnostic.
   if (req.method === 'GET' && url.pathname === '/api/diag/client-ip') {
-    sendJson(res, 200, clientIpDiagnostic(req.headers['x-forwarded-for'], req.socket.remoteAddress))
+    sendJson(res, 200, clientIpDiagnostic(req))
     return
   }
 

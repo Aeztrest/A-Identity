@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { initState } from './platform.js'
-import { TRUSTED_PROXY_COUNT } from './lib/client-ip.js'
+import { clientIpOf, TRUSTED_PROXY_COUNT } from './lib/client-ip.js'
 import { verifyAgent, reputationScore, riskCheck, agentPassport, counterpartyCheck, trustPreview, guardrailCheck, refreshRosterBeforeScoring, type TxContext } from './asp/tools.js'
 import { ASP_TOOL_BUDGET, rateLimited } from './lib/rate-budget.js'
 import { FREE_PAYMENT_STATUS } from './asp/payment.js'
@@ -233,14 +233,14 @@ async function main() {
 
   app.use('/tools', (req: Request, res: Response, next: () => void) => {
     const { bucket, max, windowMs } = ASP_TOOL_BUDGET
-    if (!rateLimited(`${req.ip ?? 'unknown'}:${bucket}`, max, windowMs)) { next(); return }
+    if (!rateLimited(`${clientIpOf(req)}:${bucket}`, max, windowMs)) { next(); return }
     res.status(429).set('Retry-After', String(windowMs / 1000)).json({ error: `Limit reached (${max} calls a minute per IP). Try again in a minute.` })
   })
 
   // The coarse preview (free on every rail - its route is deliberately absent from PRICES).
   app.all('/tools/trust_preview', (req: Request, res: Response) => {
     if (req.method !== 'GET' && req.method !== 'POST') { res.status(405).json({ error: 'Use GET or POST.' }); return }
-    const gate = previewGate(req.ip ?? 'unknown')
+    const gate = previewGate(clientIpOf(req))
     if (!gate.allowed) {
       res.status(429).set('Retry-After', String(gate.retryAfterSeconds)).json({
         error: `Limit reached (${PREVIEW_LIMIT}/hour per IP). Retry in ${gate.retryAfterSeconds}s, or call one of the other tools here, which are limited per minute instead.`,
