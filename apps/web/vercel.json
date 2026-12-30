@@ -67,6 +67,25 @@
       "permanent": true
     }
   ],
+  "routes": [
+    {
+      "src": "^/(health|mcp|(api|asp)/.*)$",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": {
+            "key": "x-a-identity-edge"
+          },
+          "args": "$EDGE_SECRET",
+          "env": [
+            "EDGE_SECRET"
+          ]
+        }
+      ],
+      "continue": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/health",

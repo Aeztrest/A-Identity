@@ -16,7 +16,7 @@ import {
 } from '../marketplace/marketplace.js'
 import { chargeAgentCreate, type VolumeCharge } from '../lib/rate-budget.js'
 import { errStatus, readBody, sendJson, validAmount, type RouteCtx } from './shared.js'
-import { clientIpFromXff } from '../lib/client-ip.js'
+import { clientIpOf } from '../lib/client-ip.js'
 
 export async function handleMarketplaceRoutes(ctx: RouteCtx): Promise<boolean> {
   const { req, res, url, callerId } = ctx
@@ -97,7 +97,7 @@ export async function handleMarketplaceRoutes(ctx: RouteCtx): Promise<boolean> {
     // The IP is the client's own, read through the proxy hops the way the rate limiter reads
     // it. The socket's address is the proxy in front of us, which every visitor shares, so
     // keying on it handed all of them one free tier between them.
-    const meterKey = callerId ?? (clientIpFromXff(req.headers['x-forwarded-for'], req.socket.remoteAddress) || 'anon')
+    const meterKey = callerId ?? (clientIpOf(req) || 'anon')
     const quota = consumeSemanticQuota(meterKey)
     if (!quota.ok) {
       sendJson(res, 402, {
